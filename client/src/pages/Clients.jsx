@@ -39,7 +39,7 @@ const Clients = () => {
       </div>
 
       <NewClientModal />
-      {(isLoading || isFetching) ? (
+      {isLoading || isFetching ? (
         <div className="py-12 flex justify-center items-center">
           <Loading />
         </div>
@@ -48,79 +48,88 @@ const Clients = () => {
           <AlertMessage>{error?.data?.msg || error.error}</AlertMessage>
         </div>
       ) : data?.clients?.length > 0 ? (
+        /* MAIN DATA VIEW TABLE CONTAINER */
+        <div className="overflow-x-auto overflow-y-auto rounded-lg border border-neutral-400 bg-white shadow-sm max-h-full">
+          <table className="w-full text-left border-collapse">
+            {/* TABLE HEADER */}
+            <thead className="bg-neutral-300 border-b border-neutral-200 text-xs font-bold uppercase tracking-wider text-neutral-500 sticky top-0 z-10">
+              <tr>
+                <th className="py-3 px-4 min-w-sm">Client Name</th>
+                <th className="py-3 px-4 min-w-xl">Address</th>
+                <th className="py-3 px-4 w-32 text-center">Contract No.</th>
+                <th className="py-3 px-4 w-44 text-center">Action</th>
+              </tr>
+            </thead>
 
-        /* 4. MAIN DATA VIEW LIST MODULE CONTAINER */
-        <div className="overflow-hidden rounded-lg border border-neutral-400 bg-white shadow-sm max-h-full">
-          <div className="hidden md:flex items-center bg-neutral-300 border-b border-neutral-200 text-xs font-bold uppercase tracking-wider text-neutral-500 py-3 px-4 gap-4 text-center">
-            <div className="w-56 text-left shrink-0">Client Name</div>
-            <div className="flex-1 text-left">Address</div>
-            <div className="w-30 shrink-0">Contract No.</div>
-            <div className="w-44 shrink-0">Action</div>
-          </div>
+            {/* TABLE BODY */}
+            <tbody className="divide-y divide-neutral-400 text-sm text-neutral-700">
+              {data?.clients?.map((client) => (
+                <tr
+                  key={client._id}
+                  className="hover:bg-neutral-50 transition-colors"
+                >
+                  {/* A. Client Name */}
+                  <td className="py-2 px-4 align-middle font-semibold md:font-bold text-neutral-500">
+                    {client.name}
+                  </td>
 
-          {/* ELASTIC FLEX SECTIONS / AUTOMATED MOBILE STACK CARD GRID */}
-          <div className="divide-y divide-neutral-700 overflow-y-auto max-h-full">
-            {data?.clients?.map((client) => (
-              <div
-                key={client._id}
-                className="flex flex-col md:flex-row md:items-center py-4 px-4 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors gap-3 md:gap-4"
-              >
-                {/* A. Client Name Block */}
-                <div className="w-full md:w-56 flex flex-col md:block shrink-0">
-                  <span className="md:hidden text-xs font-bold underline text-black uppercase">Client Name</span>
-                  <span className="font-semibold text-neutral-500 ml-3 md:font-bold">{client.name}</span>
-                </div>
+                  {/* B. Address */}
+                  <td className="py-2 px-4 align-middle">
+                    <p
+                      className="wrap-break-word text-neutral-600 font-bold text-xs md:text-sm line-clamp-2 md:line-clamp-none"
+                      title={client.address}
+                    >
+                      {client.address}
+                    </p>
+                  </td>
 
-                {/* B. Dynamic Auto Wrapping Address Column */}
-                <div className="w-full flex-1 flex flex-col md:block items-start justify-between min-w-0">
-                  <span className="md:hidden text-xs font-bold underline text-black uppercase">Address</span>
-                  <p className="break-words text-neutral-600 font-bold text-left ml-3 w-full text-xs md:text-sm line-clamp-2 md:line-clamp-none" title={client.address}>
-                    {client.address}
-                  </p>
-                </div>
+                  {/* C. Contract No */}
+                  <td className="py-2 px-4 align-middle text-center whitespace-nowrap">
+                    <span className="font-mono text-xs md:text-sm bg-neutral-50 md:bg-transparent px-2 py-0.5 md:p-0 rounded border border-neutral-300 md:border-none">
+                      {client.contractNo || "—"}
+                    </span>
+                  </td>
 
-                {/* C. Monospaced Minimalist Contract Row */}
-                <div className="w-full md:w-30 flex flex-col md:block md:text-center shrink-0">
-                  <span className="md:hidden text-xs font-bold text-black uppercase">Contract No</span>
-                  <span className="font-mono text-xs md:text-sm bg-neutral-50 md:bg-transparent px-2 py-0.5 md:p-0 rounded border border-neutral-300 ml-3 md:border-none w-fit ">
-                    {client.contractNo || "—"}
-                  </span>
-                </div>
-
-                <div className="w-full md:w-44 flex justify-between md:block md:text-center items-center shrink-0 pt-2.5 md:pt-0 border-t md:border-none border-neutral-100">
-                  <span className="md:hidden text-xs font-bold text-black uppercase">Action</span>
-                  <div className="flex justify-start md:justify-center items-center gap-2">
-                    {client.name !== "EPCORN" ? (
-                      <>
-                        <Link to={`/dashboard/client/${client._id}`}>
-                          <Button label="Details" small color="bg-neutral-800 text-white hover:bg-neutral-900" />
-                        </Link>
-                        <DeleteModal
-                          label=""
-                          title="Delete Client"
-                          id={{ id: client._id, name: client.name }}
-                          handleDelete={handleDelete}
-                          isLoading={deleteLoading}
-                        />
-                      </>
-                    ) : (
-                      <span className="text-neutral-400 text-xs italic md:w-full md:inline-block md:text-center font-medium tracking-wide">
-                        System Protected
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-              </div>
-            ))}
-          </div>
+                  {/* D. Action */}
+                  <td className="py-2 px-4 align-middle text-center whitespace-nowrap">
+                    <div className="flex justify-center items-center gap-2">
+                      {client.name !== "EPCORN" ? (
+                        <>
+                          <Link to={`/dashboard/client/${client._id}`}>
+                            <Button
+                              label="Details"
+                              small
+                              color="bg-neutral-800 text-white hover:bg-neutral-900"
+                            />
+                          </Link>
+                          <DeleteModal
+                            label=""
+                            title="Delete Client"
+                            id={{ id: client._id, name: client.name }}
+                            handleDelete={handleDelete}
+                            isLoading={deleteLoading}
+                          />
+                        </>
+                      ) : (
+                        <span className="text-neutral-400 text-xs italic font-medium tracking-wide">
+                          System Protected
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
-
         <div className="text-center py-12 border-2 border-dashed border-neutral-200 rounded-xl bg-white">
-          <p className="text-sm text-neutral-500">No client data found records inside registry.</p>
+          <p className="text-sm text-neutral-500">
+            No client data found records inside registry.
+          </p>
         </div>
       )}
+
 
       <Pagination page={pages} setPage={setPage} totalPages={data?.pages} />
     </div>

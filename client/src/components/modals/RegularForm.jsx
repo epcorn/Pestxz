@@ -187,7 +187,7 @@ function RegularForm({ serviceData, id, type, locationName, setRegular, today })
         ? await updateUnscheduled(form).unwrap()
         : await (isRegular ? regularService : casualService)({ id, form }).unwrap();
 
-      console.log(res)
+        
       socket.emit("services", { ...res, url: `/location/${id}` })
       toast.success(res.msg || "Service Submitted 🎉");
 

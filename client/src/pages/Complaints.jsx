@@ -29,7 +29,7 @@ const Complaints = () => {
   const { user, isModalOpen } = useSelector((store) => store.helper);
   const { data: DBuser } = useGetSingleUserQuery(user._id, { skip: !user._id });
   const { data: clientsData = [] } = useAllClientsQuery();
-  const clients = clientsData?.clients || []
+  const clients = clientsData || []
   const { data: clientLocations, isLoading: locationLoading } =
     useAllLocationsQuery({
       id: user.type === "ClientEmployee" ? user.client : myClient

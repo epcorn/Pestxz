@@ -53,8 +53,8 @@ function AdminDashboard() {
 
   const { user, isModalOpen } = useSelector((store) => store.helper);
   const { data: clientsData = [] } = useAllClientsQuery();
-  const clients = clientsData?.clients;
-
+  const clients = clientsData;
+console.log(clients)
   const { data: adminDash, isLoading: admindashLoading } =
     useAdminDashboardQuery({
       id: selectedClient?._id || "select",
