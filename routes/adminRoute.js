@@ -18,6 +18,7 @@ import {
   passwordChange,
   registerUser,
 } from "../controllers/userController.js";
+import { getClientPPTx } from "../controllers/pptxController.js";
 
 const router = express.Router();
 
@@ -32,6 +33,8 @@ router.get("/dashMonthlytrend/:id?", adminDashboardMonthlyTrend);
 
 router.route("/singleService/:id").put(editService).delete(deleteService);
 router.route("/singleUser/:id").put(passwordChange).delete(deleteUser);
+
+router.get("/governanceReport", getClientPPTx);
 
 router.get("/runner", runnerData);
 

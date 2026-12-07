@@ -123,6 +123,22 @@ export const adminSlice = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ["product"],
     }),
+    governanceReport: builder.mutation({
+      query: ({ id, date } = {}) => ({
+        url: "/api/admin/governanceReport",
+        method: "GET",
+        params: {
+          ...(id && { id }),
+          ...(date && { date }),
+        },
+        responseHandler: async (response) => {
+          if (!response.ok) {
+            return response.json();
+          }
+          return response.blob();
+        },
+      }),
+    }),
   }),
 });
 
@@ -142,4 +158,5 @@ export const {
   useDashboardMonthlyTrendQuery,
   useRunnerDataQuery,
   useImgUploaderMutation,
+  useGovernanceReportMutation,
 } = adminSlice;

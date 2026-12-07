@@ -195,13 +195,13 @@ const Sidebar = () => {
       >
         <div className="h-full flex flex-col pl-4 overflow-y-auto">
           <div className="flex-1">
-            <ul className="space-y-2 mt-5 lg:mt-20">
+            <ul className="space-y-1 mt-5 lg:mt-20">
               {navList.map((item) => {
                 return (
                   item.role.includes(user?.role) && (
                     <li
                       key={item.name}
-                      className={`hover:bg-slate-950/50 rounded-l-lg pl-2 transition-colors ${active === item.to ? "bg-gray-950/50" : ""
+                      className={`hover:bg-slate-950/50 rounded-l-lg pl-2 py-1 transition-colors ${active === item.to ? "bg-gray-950/50" : ""
                         }`}
                     >
                       <button

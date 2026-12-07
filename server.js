@@ -25,7 +25,7 @@ import { createServer } from "http";
 import { Server } from "socket.io";
 import cronRouter, { dailyReportCron } from "./crons/cron.js";
 import { fileURLToPath } from "url";
-
+import { getClientPPTx } from "./controllers/pptxController.js";
 
 dotenv.config();
 const app = express();
@@ -114,6 +114,8 @@ app.get("/api/ping", (req, res) => {
   console.log("Ping OK Tested");
   res.status(200).send("Ping OK Tested");
 });
+
+app.get("/api/pptclient", getClientPPTx);
 
 if (process.env.NODE_ENV === "production") {
   app.use(express.static(path.join(__dirname, "client", "dist")));
