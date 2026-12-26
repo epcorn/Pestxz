@@ -1,7 +1,6 @@
 import { AlertMessage, Button, ComplaintTable, Loading } from "../components";
 import { useAllComplaintsQuery, useAssignWorkMutation } from "../redux/serviceSlice";
-import { useSelector } from "react-redux";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { toggleModal } from "../redux/helperSlice";
 import { ComplaintModal } from "../components/modals";
 import { AiOutlineClose, AiOutlineSearch } from "react-icons/ai";
@@ -20,7 +19,7 @@ import { IoIosArrowDown } from "react-icons/io";
 
 const Complaints = () => {
   const [page, setPage] = useState(() => sessionStorage.getItem("complaintPage") || 1);
-  const [myClient, setMyClient] = useState(null)
+  const [myClient, setMyClient] = useState(null);
   const [tempSearch, setTempSearch] = useState("");
   const [search, setSearch] = useState("");
   const [location, setLocation] = useState({ client: "", floor: "" });
@@ -29,7 +28,7 @@ const Complaints = () => {
   const { user, isModalOpen } = useSelector((store) => store.helper);
   const { data: DBuser } = useGetSingleUserQuery(user._id, { skip: !user._id });
   const { data: clientsData = [] } = useAllClientsQuery();
-  const clients = clientsData || []
+  const clients = clientsData || [];
   const { data: clientLocations, isLoading: locationLoading } =
     useAllLocationsQuery({
       id: user.type === "ClientEmployee" ? user.client : myClient
@@ -96,7 +95,7 @@ const Complaints = () => {
                   className="mr-2 mt-0.5 w-40 py-0.5 h-8.5 px-2 border-2 rounded-md outline-none transition border-neutral-300 focus:border-black disabled:bg-slate-100 bg-white"
                 >
                   <option value="">Client Name</option>
-                  {clients?.map((client, index) => (
+                  {clients?.map((client) => (
                     <option key={client._id} value={client._id}>
                       {client.name}
                     </option>
@@ -123,6 +122,7 @@ const Complaints = () => {
               <Button type="submit" label="Search" color="bg-black" height="h-8" />
               {DBuser && DBuser.rights.raise &&
                 <button
+                  type="button"
                   className="px-4 py-2 w-fit ml-auto bg-blue-800 text-white rounded-lg"
                   onClick={() =>
                     dispatch(toggleModal({ name: "complaint", status: true }))
@@ -182,9 +182,9 @@ const FloorSelect = ({ value, onChange, floors }) => {
           >
             Location
           </li>
-          {floors?.map((item, index) => (
+          {floors?.map((item) => (
             <li
-              key={index}
+              key={item}
               onClick={() => { onChange(item); setOpen(false); }}
               className="px-2 py-1 cursor-pointer hover:bg-neutral-100"
             >

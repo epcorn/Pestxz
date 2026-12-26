@@ -4,17 +4,15 @@ import Location from "../models/locationModel.js";
 import moment from "moment";
 import exceljs from "exceljs";
 import {
-  compressImage,
   removeOldQr,
   sendEmail,
   uploadFile,
-  uploadWithRetry,
+  uploadImage,
 } from "../utils/helperFunction.js";
 import Casual from "../models/casualServiceModel.js";
 import ProductService from "../models/productService.js";
 import mongoose from "mongoose";
 import path from "path";
-import fs from "fs";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -73,18 +71,13 @@ export const newComplaint = async (req, res) => {
         : [req.files.images];
 
       for (const image of images) {
-        const uploadedFile = await compressImage(image);
-        const link = await uploadFile({
-          filePath: uploadedFile,
-        });
+        const link = await uploadImage(image);
         if (!link) {
           return res.status(400).json({
             msg: "Image upload error. Try again later",
           });
         }
         imageLinks.push(link);
-        await fs.promises.unlink(image.tempFilePath);
-        await fs.promises.unlink(uploadedFile);
       }
     }
     const complaint = await Service.create({
@@ -180,10 +173,7 @@ export const updateComplaint = async (req, res) => {
         images = [req.files.images];
       }
       for (const image of images) {
-        const uploadedFile = await compressImage(image);
-        const link = await uploadFile({
-          filePath: uploadedFile,
-        });
+        const link = await uploadImage(image);
         if (!link) {
           return res.status(400).json({
             msg: "Image upload error. Try again later",
@@ -191,7 +181,6 @@ export const updateComplaint = async (req, res) => {
         }
         imageLinks.push(link);
       }
-      await fs.promises.unlink(image.tempFilePath);
     }
     // REOPEN LOGIC
     if (status === "Reopen") {
@@ -310,16 +299,9 @@ export const newRegularService = async (req, res) => {
 
       imageLink = await Promise.all(
         files.map(async (file) => {
-          try {
-            const link = await uploadWithRetry(file.tempFilePath);
-            // Delete temp file after successful upload ?? file auto deling from uploadFile()
-            // await fs.promises.unlink(file.tempFilePath);
-            return link;
-          } catch (error) {
-            console.error(`Upload failed for ${file.name}:`, error);
-            // Don't delete the file if upload failed
-            throw error;
-          }
+          const link = await uploadFile({ filePath: file.tempFilePath });
+          if (!link) throw new Error(`Upload failed for ${file.name}`);
+          return link;
         }),
       );
     }
@@ -515,14 +497,12 @@ export const casualServices = async (req, res) => {
         ? req.files.image
         : [req.files.image];
       for (const file of files) {
-        const uploadedFile = await compressImage(file);
-        const link = await uploadFile({ filePath: file });
+        const link = await uploadImage(file);
 
         if (!link) {
           return res.status(400).json({ msg: "Image upload error" });
         }
         imageUrl.push(link);
-        await fs.promises.unlink(file.tempFilePath);
       }
     }
 

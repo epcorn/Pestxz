@@ -8,7 +8,7 @@ export const adminSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Admin"],
+      invalidatesTags: ["Admin", "Location"],
     }),
 
     allService: builder.query({
@@ -23,7 +23,7 @@ export const adminSlice = apiSlice.injectEndpoints({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Admin"],
+      invalidatesTags: ["Admin", "Location"],
     }),
     deleteService: builder.mutation({
       query: ({ id, data }) => ({
@@ -31,7 +31,7 @@ export const adminSlice = apiSlice.injectEndpoints({
         method: "DELETE",
         body: data,
       }),
-      invalidatesTags: ["Admin"],
+      invalidatesTags: ["Admin", "Location"],
     }),
     addProducts: builder.mutation({
       //product add
@@ -40,7 +40,7 @@ export const adminSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Admin", "product"],
+      invalidatesTags: ["Admin", "product", "Location"],
     }),
     getProducts: builder.query({
       query: () => ({
@@ -81,7 +81,7 @@ export const adminSlice = apiSlice.injectEndpoints({
       query: () => ({
         url: `/api/admin/clientAdminDashboard`,
       }),
-      providesTags: ["Complaint", "assign", "Casual"],
+      providesTags: ["Complaint", "assign", "Casual", "Location"],
     }),
     adminDashboard: builder.query({
       query: ({ id, filter, startDate } = {}) => {
@@ -99,7 +99,7 @@ export const adminSlice = apiSlice.injectEndpoints({
           url: queryString ? `${baseUrl}?${queryString}` : baseUrl,
         };
       },
-      providesTags: ["Complaint", "assign", "Casual"],
+      providesTags: ["Complaint", "assign", "Casual", "Location"],
     }),
     dashboardMonthlyTrend: builder.query({
       query: (id) => ({
@@ -107,7 +107,7 @@ export const adminSlice = apiSlice.injectEndpoints({
           ? `/api/admin/dashMonthlytrend/${id}`
           : `/api/admin/dashMonthlytrend`,
       }),
-      providesTags: ["Complaint", "Casual"],
+      providesTags: ["Complaint", "Casual", "Location"],
     }),
     runnerData: builder.query({
       query: ({ lat, lon }) => ({
@@ -121,7 +121,6 @@ export const adminSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: formData,
       }),
-      invalidatesTags: ["product"],
     }),
     governanceReport: builder.mutation({
       query: ({ id, date } = {}) => ({

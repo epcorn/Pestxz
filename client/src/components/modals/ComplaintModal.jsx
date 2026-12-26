@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
 import { InputRow, InputSelect } from "..";
 import { toggleModal } from "../../redux/helperSlice";
-import { useAllLocationsQuery, useGetComplaintLocationQuery } from "../../redux/locationSlice";
+import { useGetComplaintLocationQuery } from "../../redux/locationSlice";
 import {
   useNewComplaintMutation,
   useUpdateComplaintMutation,
@@ -85,14 +85,9 @@ const ComplaintModal = ({ locationId, mode = "create" }) => {
     if (!floor && floors.length) setFloor(floors[0]);
   }, [floors, floor]);
 
-  // Opened for a specific location (update/review) -> preselect it,
-  // otherwise clear location/service whenever the floor changes manually.
+  // Opened for a specific location (update/review) -> preselect it.
   useEffect(() => {
-    if (!locationId) {
-      setValue("location", null);
-      setValue("service", []);
-      return;
-    }
+    if (!locationId) return;
     const match = locationRecords.find(
       (loc) => loc._id?.toString() === locationId.toString(),
     );
@@ -102,7 +97,14 @@ const ComplaintModal = ({ locationId, mode = "create" }) => {
       label: `${match.location}${match.subLocation ? `, ${match.subLocation}` : ""}`,
       value: match._id,
     });
-  }, [floor, locationId, locationRecords, setValue]);
+  }, [locationId, locationRecords, setValue]);
+
+  // Creating a complaint: a floor change requires a new location selection.
+  useEffect(() => {
+    if (locationId) return;
+    setValue("location", null);
+    setValue("service", []);
+  }, [floor, locationId, setValue]);
 
   const locationOptions = useMemo(
     () =>
@@ -272,8 +274,8 @@ const ComplaintModal = ({ locationId, mode = "create" }) => {
               onChange={(e) => setFloor(e.target.value)}
               className="mr-2 mt-0.5 w-full py-1 px-2 border-2 rounded-md outline-none transition border-neutral-300 focus:border-black"
             >
-              {floors.map((item, index) => (
-                <option key={index} value={item}>
+              {floors.map((item) => (
+                <option key={item} value={item}>
                   {item}
                 </option>
               ))}

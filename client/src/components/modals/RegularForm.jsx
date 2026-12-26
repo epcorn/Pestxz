@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { toast } from "react-toastify";
 import { useCasualServiceMutation, useRegularServiceMutation } from "../../redux/serviceSlice";
 import { formatShortDate } from "../../utils/helperFunctions";
@@ -13,13 +13,11 @@ import { Controller, useForm } from "react-hook-form";
 const getStorageKey = (id, name) => `pestxz_saved_services_${id}_${name}`;
 
 const todayShort = (d) => {
-  // const d = new Date();
   const day = d.getDate().toString().padStart(2, "0");
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   return `${day}-${months[d.getMonth()]}`;
 };
 
-// Helper utility to convert a File to Base64 string
 const fileToBase64 = (file) => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -29,7 +27,6 @@ const fileToBase64 = (file) => {
   });
 };
 
-// Helper utility to convert a Base64 string back to a File object
 const base64ToFile = (base64String, filename) => {
   const arr = base64String.split(",");
   const mime = arr[0].match(/:(.*?);/)[1];
@@ -42,26 +39,21 @@ const base64ToFile = (base64String, filename) => {
   return new File([u8arr], filename, { type: mime });
 };
 
+const pestOptions = Array.from({ length: 16 }, (_, i) => ({ label: i, value: i }));
+
 function RegularForm({ serviceData, id, type, locationName, setRegular, today }) {
-  const { isModalOpen } = useSelector(store => store.helper);
   const dispatch = useDispatch();
-  const [count, setCount] = useState({ type: "", count: 0 })
+  const { user } = useSelector((store) => store.helper);
   const isRegular = type === "regular";
   const isUnschedule = type === "unscheduled";
-  const [rerender, setRerender] = useState([]);
 
   const [regularService, { isLoading }] = useRegularServiceMutation();
   const [casualService, { isLoading: submitLoading }] = useCasualServiceMutation();
-  const [updateUnscheduled, { isLoading: unScLoading }] = useUnscheduledReportMutation()
+  const [updateUnscheduled, { isLoading: unscheduledLoading }] = useUnscheduledReportMutation();
 
   const { register, reset, control, setValue, getValues, watch } = useForm({ defaultValues: { pestCount: 0 } });
   const STORAGE_KEY = getStorageKey(id, locationName);
-  const todays = todayShort(today); //before today=
-
-
-  const upComing = isRegular ? serviceData.map(s =>
-    s.schedule.filter(sc => sc.status === "Pending") || []
-  ) : [];
+  const todays = todayShort(today);
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -69,7 +61,7 @@ function RegularForm({ serviceData, id, type, locationName, setRegular, today })
     try {
       const parsed = JSON.parse(saved);
       Object.entries(parsed).forEach(([key, value]) => {
-        if (key === "imageBase64") {
+        if (key === "imagesBase64") {
           Object.entries(value).forEach(([serviceName, fileArray]) => {
             if (Array.isArray(fileArray)) {
               const fileObjects = fileArray.map((imgObj) =>
@@ -79,45 +71,50 @@ function RegularForm({ serviceData, id, type, locationName, setRegular, today })
               setValue(`image.${serviceName}`, dataTransfer.files)
             }
           })
-        } else setValue(key, value)
+        } else if (key !== "images") setValue(key, value);
       });
     } catch (err) {
-      console.log(err);
+      console.error("Failed to restore saved form progress", err);
     }
   }, [setValue, STORAGE_KEY]);
 
   const watchAction = watch();
 
-  useEffect(() => { }, [rerender])
-
-  const saveLocally = async (serviceName) => {
+  const saveLocally = async (serviceName, showToast = true) => {
     const values = getValues();
-    let existing = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    const existing = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
 
-    ["usedCalibration", "action", "comment", ""].forEach((field) => {
+    ["usedCalibration", "action", "comment"].forEach((field) => {
       existing[field] = {
         ...existing[field],
         [serviceName]: values?.[field]?.[serviceName] || {},
       };
     });
+    existing.pestCount = {
+      ...existing.pestCount,
+      [serviceName]: values?.pestCount?.[serviceName] ?? 0,
+    };
+
     const files = values?.image?.[serviceName];
     if (files && files.length > 0) {
       try {
-        const filePromises = Array.from(files).slice(0, 2).map(async (file) => { const base64 = await fileToBase64(file); return { name: file.name, base64 } });
+        const filePromises = Array.from(files).slice(0, 2).map(async (file) => {
+          const base64 = await fileToBase64(file);
+          return { name: file.name, base64 };
+        });
 
         const base64Images = await Promise.all(filePromises);
         existing["imagesBase64"] = {
           ...existing["imagesBase64"],
           [serviceName]: base64Images
-        }
-
+        };
       } catch (error) {
-        console.error("faild to parse image", error);
+        console.error("Failed to save images", error);
       }
     }
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
-    toast.success("Progress Saved 🚀");
+    if (showToast) toast.success("Progress Saved 🚀");
   };
 
   const buildPayload = (field, ser, values) => {
@@ -134,7 +131,7 @@ function RegularForm({ serviceData, id, type, locationName, setRegular, today })
 
   const submitSingleService = async (ser, todaySchedule) => {
     try {
-      saveLocally(ser.serviceName);
+      await saveLocally(ser.serviceName, false);
       const serviceDate =
         todaySchedule?.date ||
         ser?.serviceDate ||
@@ -182,40 +179,45 @@ function RegularForm({ serviceData, id, type, locationName, setRegular, today })
       if (files) {
         Array.from(files)?.slice(0, 2).forEach((file) => form.append("image", file));
       }
-      console.log(form, [...form])
       const res = isUnschedule
         ? await updateUnscheduled(form).unwrap()
         : await (isRegular ? regularService : casualService)({ id, form }).unwrap();
 
-        
-      socket.emit("services", { ...res, url: `/location/${id}` })
+      socket.emit("services", {
+        ...res,
+        client: res?.client || user?.client,
+        url: `/location/${id}`,
+      });
       toast.success(res.msg || "Service Submitted 🎉");
 
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
       ["usedCalibration", "action", "comment"]?.forEach((field) => {
         if (saved[field]?.[ser.serviceName]) delete saved[field][ser.serviceName];
       });
+      if (saved.pestCount?.[ser.serviceName]) delete saved.pestCount[ser.serviceName];
+      if (saved.imagesBase64?.[ser.serviceName]) delete saved.imagesBase64[ser.serviceName];
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-      setRerender((prev) => [...prev, res]);
 
-      isRegular ? setRegular(false) : dispatch(toggleModal({ name: type, status: false }));
+      if (isRegular) setRegular?.(false);
+      else dispatch(toggleModal({ name: type, status: false }));
       reset();
     } catch (err) {
-      console.log(err);
-      toast.error("Submission failed");
+      console.error("Service submission failed", err);
+      toast.error(err?.data?.message || "Submission failed");
     }
   };
-
-  const pestOptions = Array.from({ length: 16 }).map((_, i) => ({ label: i, value: i }))
 
   const servicesForToday = isRegular ? serviceData?.filter((ser) =>
     ser?.schedule?.some((s) => formatShortDate(s.date) === todays && !s.completed && s.status === "Pending")) : serviceData;
 
   if (isRegular && !servicesForToday?.length) {
-    const allDates = upComing?.map(u => u[0]?.date).filter(Boolean) || [];
-
-
-    const uniqueDates = [...new Set(allDates)];
+    const uniqueDates = [...new Set(
+      serviceData.flatMap((service) =>
+        (service.schedule || [])
+          .filter((schedule) => schedule.status === "Pending" && !schedule.completed)
+          .map((schedule) => schedule.date)
+      )
+    )];
 
     return (
       <div className="w-full p-6 outline outline-gray-400 rounded-2xl text-center text-xl bg-gray-200 text-gray-500">
@@ -242,11 +244,12 @@ function RegularForm({ serviceData, id, type, locationName, setRegular, today })
 
           {serviceData.length === 0 ? <div className="text-center font-semibold my-5 bg-gray-200 ">No Services Found on Location</div> : <form className="space-y-6 bg-green-200">
             {servicesForToday?.map((ser, i) => {
+              const isSubmitting = isUnschedule ? unscheduledLoading : isRegular ? isLoading : submitLoading;
               const todaySchedule = isRegular ? ser.schedule?.find(
                 (s) => formatShortDate(s.date) === todays && s.status === "Pending" && !s.completed) : null;
               return (
                 <div
-                  key={i}
+                  key={ser._id || ser.serviceId || `${ser.serviceName}-${i}`}
                   className="outline outline-gray-400 rounded p-2 bg-white/70 shadow text-xs md:textbase"
                 >
                   <div className="flex justify-between mb-4">
@@ -310,16 +313,16 @@ function RegularForm({ serviceData, id, type, locationName, setRegular, today })
                   <div className="grid gap-2 text-lg">
                     {ser?.scopes?.map((sc) => (
                       <div
-                        key={sc.scopeName}
+                        key={sc.scopeId || sc.scopeName}
                         className="mt-2 outline-4 outline-gray-400 rounded bg-white p-1"
                       >
                         <h4 className="font-bold mb-3 px-3 underline ">Scope: {sc.scopeName}</h4>
-                        {sc?.consumables?.map((con, i) => {
+                        {sc?.consumables?.map((con) => {
                           const actionVal = watchAction?.action?.[ser.serviceName]?.[sc.scopeName]?.[con.consumableName];
 
                           return (
                             <div
-                              key={con.consumableName}
+                              key={con.consumableId || con.consumableName}
                               className=" mb-2 grid grid-cols-5 gap-x-3 p-1 gap-y-1 outline-2"
                             >
                               <input
@@ -373,11 +376,11 @@ function RegularForm({ serviceData, id, type, locationName, setRegular, today })
                       <Button color={'bg-red-400'} label={'Close'} onClick={() => dispatch(toggleModal({ name: type, status: false }))} />
                     }<button
                       type="button"
-                      disabled={isRegular ? isLoading : submitLoading}
+                      disabled={isSubmitting}
                       onClick={() => submitSingleService(ser, todaySchedule)}
                       className="bg-green-600 px-5 py-2 text-white rounded disabled:cursor-not-allowed disabled:opacity-35"
                     >
-                      {(isRegular ? isLoading : submitLoading) ? "Submitting..." : "Complete Service"}
+                      {isSubmitting ? "Submitting..." : "Complete Service"}
                     </button>
                   </div>
                 </div>

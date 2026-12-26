@@ -1,112 +1,111 @@
-import React from 'react'
-import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js'
-import { Doughnut } from 'react-chartjs-2'
+import React from "react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-ChartJS.register(ArcElement, Tooltip, Legend);
+const COLORS = {
+  complaint: ["#ef4444", "#f59e0b", "#eab308", "#6b7280", "#8b5cf6"],
+  regular: ["#3b82f6", "#64748b", "#f97316"],
+  product: ["#06b6d4", "#a855f7", "#ec4899"],
+};
 
-function PieChart({ values, line = false, modelKey = "" }) {
-  const filteredKeys = Object.keys(values ?? []).filter(
-    key => !["allcomplaints", "Invalid", "total", "completed"].includes(key)
-  );
-  
-  const chartDataValues = filteredKeys.map(key => values[key]);
-
-  // Standardized Labels
-  const keyMapping = {
+const normalizeLabel = (key) => {
+  const labels = {
     open: "Open",
     Open: "Open",
-
     inProgress: "In Progress",
     "In Progress": "In Progress",
-
     closed: "Closed",
     Close: "Closed",
-    closedComplaints: "Closed",
-
     closeReq: "Close Req",
     CloseReq: "Close Req",
-
-    reOpenCount: "Reopened",
     reopenCount: "Reopened",
     Reopened: "Reopened",
-
-    completedServices: "Done",
-    completed: "Done",
-
     "Done Products Services": "Done",
     "Pending Products Services": "Pending",
     "Missed Products Services": "Missed",
-
     "Done Regular Services": "Done",
     "Pending Regular Services": "Pending",
     "Missed Regular Services": "Missed",
-
-    Invalid: "Invalid",
   };
+  return labels[key] || key;
+};
 
-  // Color Definitions keyed directly by display labels
-  const statusColors = {
-    complaint: {
-      "Open": "#EF4444BF",        // Red
-      "In Progress": "#F59E0BBF", // Amber/Yellow
-      "Close Req": "#EAB308BF",   // Yellow-Green
-      "Closed": "#6B7280BF",      // Grey
-      "Reopened": "#8B5CF6BF",    // Purple
-    },
-    regular: {
-      "Done": "#3B82F6BF",        // Blue
-      "Pending": "#64748B33",     // Muted Slate Blue
-      "Missed": "#F97316BF",      // Orange
-    },
-    product: {
-      "Done": "#06B6D4BF",        // Cyan
-      "Pending": "#A855F7BF",     // Purple
-      "Missed": "#EC4899BF",      // Pink
-    }
-  };
+function PieChart({ values = {}, modelKey = "" }) {
+  const ignored = ["allcomplaints", "Invalid", "total", "completed"];
+  const items = Object.entries(values)
+    .filter(([key, value]) => !ignored.includes(key) && Number(value) > 0)
+    .map(([key, value]) => ({ label: normalizeLabel(key), value: Number(value) }));
 
-  const newKeys = filteredKeys.map(f => keyMapping[f] || f);
-
-  // Extract category type reliably ("product", "regular", "complaint" / "complaints")
   const rawType = modelKey.split(" ")[0].toLowerCase();
   const chartType = rawType.startsWith("complaint") ? "complaint" : rawType;
-
-  // Match colors using the mapped display keys
-  const backgroundColor = newKeys.map(
-    key => statusColors?.[chartType]?.[key] || "#9CA3AF"
-  );
-
-  const borderColor = backgroundColor.map(color => 
-    color.startsWith("#") && color.length === 9 ? color.slice(0, 7) : color
-  );
-
-  const data = {
-    labels: newKeys,
-    datasets: [
-      {
-        label: "Count",
-        data: chartDataValues,
-        backgroundColor,
-        borderColor,
-        borderWidth: 1,
-      },
-    ],
-  };
-
-  const options = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: { display: true, position: "bottom", labels: { font: { size: 10 }, color: "black" } },
-      tooltip: { position: "nearest" },
-      title: { display: true, text: `Status of ${modelKey}` }
-    }
-  };
+  const palette = COLORS[chartType] || ["#94a3b8", "#64748b", "#475569"];
+  const total = items.reduce((sum, item) => sum + item.value, 0);
+  const radius = 48;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
 
   return (
-    <div style={{ width: '100%', maxWidth: 400, height: 260, position: 'relative', margin: '0 auto' }}>
-      <Doughnut data={data} options={options} />
-    </div>
+    <Card className="w-full max-w-sm ring-0">
+      <CardHeader>
+        <CardTitle>Status of {modelKey}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {total === 0 ? (
+          <p className="py-16 text-center text-sm text-muted-foreground">No chart data</p>
+        ) : (
+          <div className="grid items-center gap-3 sm:grid-cols-[140px_1fr]">
+            <svg
+              viewBox="0 0 120 120"
+              className="mx-auto h-36 w-36"
+              role="img"
+              aria-label={`${modelKey} chart`}
+            >
+              <circle cx="60" cy="60" r={radius} fill="none" stroke="#e5e7eb" strokeWidth="16" />
+              {items.map((item, index) => {
+                const length = (item.value / total) * circumference;
+                const dashOffset = -offset;
+                offset += length;
+                return (
+                  <circle
+                    key={`${item.label}-${index}`}
+                    cx="60"
+                    cy="60"
+                    r={radius}
+                    fill="none"
+                    stroke={palette[index % palette.length]}
+                    strokeWidth="16"
+                    strokeDasharray={`${Math.max(length - 2, 0)} ${circumference}`}
+                    strokeDashoffset={dashOffset}
+                    transform="rotate(-90 60 60)"
+                  >
+                    <title>{`${item.label}: ${item.value}`}</title>
+                  </circle>
+                );
+              })}
+              <text x="60" y="57" textAnchor="middle" className="fill-foreground text-xl font-bold">
+                {total}
+              </text>
+              <text x="60" y="72" textAnchor="middle" className="fill-muted-foreground text-[8px]">
+                total
+              </text>
+            </svg>
+            <div className="space-y-2">
+              {items.map((item, index) => (
+                <div key={item.label} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: palette[index % palette.length] }}
+                    />
+                    {item.label}
+                  </span>
+                  <strong>{item.value}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

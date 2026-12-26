@@ -114,14 +114,8 @@ function NotificationManager() {
     }
 
     const servicesUpdates = (data) => {
-      // if (!isAdmin()) return
-
       dispatch(apiSlice.util.invalidateTags(["Location", "product"]))
-      if (user?.client === data?.client) {
-        // notificationSound.play().catch(error => { console.warn("Browser blocked autoplay") })
-
-        sendNotification("Update on Services", `${data.msg} by ${data.user}`, data.url);
-      }
+      sendNotification("Update on Services", `${data.msg || "Service updated"}${data.user ? ` by ${data.user}` : ""}`, data.url);
     }
 
     const onComplaintAssign = (data) => {
@@ -150,7 +144,7 @@ function NotificationManager() {
       socket.off("new-complaint", onNewComplaint)
       socket.off("complaint-updated", complaintUpdate)
     }
-  }, [user?.role, dispatch])
+  }, [user?.role, user?.client, dispatch, navigate])
 
   return null
 }

@@ -3,6 +3,7 @@ import Button from "../Button";
 import { Controller, useFieldArray, useWatch } from "react-hook-form";
 import InputSelect from "../InputSelect";
 import InputRow from "../InputRow";
+import { X } from "lucide-react";
 
 const emptyProduct = {
   product: null,
@@ -55,7 +56,7 @@ function ProductRow({
     }
 
     return opts;
-  }, [selectedProduct?.value, products]);
+  }, [selectedProduct?.value, selectedVersion?.value, products]);
 
   const productinfo = React.useMemo(() => {
     if (!selectedProduct?.value || !selectedVersion?.value || !products)
@@ -93,8 +94,9 @@ function ProductRow({
         {canRemove && (
           <Button
             type="button"
-            label={"Remove"}
-            color={"bg-white"}
+            label={<X size={18}/>}
+            xs
+            color={"bg-red-700/30"}
             text={"text-red-600 border"}
             onClick={onRemove}
           />
@@ -245,7 +247,6 @@ function ProductSection({
       <div className="bg-gray-100 ml-0.5 max-h-72 overflow-y-auto">
         {fields.map((field, index) => {
           const isNewProduct = field.isNew;
-          console.log(isNewProduct, field.isNew)
           return (
             <ProductRow
               key={field.id}
@@ -259,7 +260,7 @@ function ProductSection({
               allProducts={allProducts}
               prFrequency={prFrequency}
               onRemove={() => remove(index)}
-              canRemove={fields.length >= 0}
+              canRemove={fields.length > 0}
             />
           );
         })}

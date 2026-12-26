@@ -13,6 +13,7 @@ export const userSlice = apiSlice.injectEndpoints({
       query: (id) => ({
         url: `/api/user/singleUser/${id}`,
       }),
+      providesTags: ["User"],
     }),
     logout: builder.mutation({
       query: () => ({
@@ -24,6 +25,7 @@ export const userSlice = apiSlice.injectEndpoints({
       query: (id) => ({
         url: `/api/user/clientuser/${id}`,
       }),
+      providesTags: ["User"],
     }),
     
   }),

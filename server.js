@@ -26,6 +26,9 @@ import { Server } from "socket.io";
 import cronRouter, { dailyReportCron } from "./crons/cron.js";
 import { fileURLToPath } from "url";
 import { getClientPPTx } from "./controllers/pptxController.js";
+import { setupSocket } from "./controllers/socketController.js";
+import Client from "./models/clientModel.js";
+import User from "./models/userModel.js";
 
 dotenv.config();
 const app = express();
@@ -60,6 +63,9 @@ cloudinary.config({
   api_secret: process.env.CLOUD_SECRET,
 });
 
+setupSocket(io);
+
+app.use(morgan("dev"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -117,6 +123,41 @@ app.get("/api/ping", (req, res) => {
 
 app.get("/api/pptclient", getClientPPTx);
 
+async function change() {
+  const clientId = "6aef1575c212bdea2902a623";
+  const email = "stt1@gmail.com";
+
+  let user = await User.findOne({ email });
+  if (!user) {
+    user = await User.create({
+      name: "Stt Noida Dc 1",
+      email,
+      password: "12345",
+      phone: "9999999999",
+      type: "ClientEmployee",
+      role: "ClientAdmin",
+      client: clientId,
+      rights: {
+        raise: true,
+        close: true,
+        scan_Scheduled: true,
+        scan_Unscheduled: true,
+        delete: false,
+        addData: true,
+      },
+    });
+  }
+
+  const updatedClient = await Client.findByIdAndUpdate(
+    clientId,
+    { $set: { email } },
+    { returnDocument: "after" }
+  );
+
+  return { user, updatedClient };
+}
+// change()
+
 if (process.env.NODE_ENV === "production") {
   app.use(express.static(path.join(__dirname, "client", "dist")));
   app.get("*", (req, res) =>
@@ -136,7 +177,7 @@ export const MONGOURL =
   process.env.NODE_ENV === "production"
     ? process.env.MONGO_URI
     : process.env.MONGO_LOCAL;
-
+console.log(MONGOURL);
 httpServer.listen(port, () => {
   console.log(`🚀 Server started on port ${port}`);
 

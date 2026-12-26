@@ -6,24 +6,17 @@ export const authenticateUser = async (req, res, next) => {
 
   if (!token) return res.status(401).json({ msg: "Authentication Invalid" });
 
-  if (token) {
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const user = await User.findById(decoded.userId).select("-password");
-      if (!user) {
-        return res.status(401).json({ msg: "Authentication Invalid" });
-      }
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.userId).select("-password");
+    if (!user) return res.status(401).json({ msg: "Authentication Invalid" });
 
-      req.user = user;
-      next();
-    } catch (error) {
-      console.error(error);
-      res.status(401).json({ msg: "Authentication Invalid" });
-    }
-  } else {
-    res.status(401).json({ msg: "Authentication Invalid" });
+    req.user = user;
+    return next();
+  } catch (error) {
+    return res.status(401).json({ msg: "Authentication Invalid" });
   }
-} ;
+};
 
 export const authorizeUser = (...roles) => {
   return (req, res, next) => {
@@ -33,5 +26,17 @@ export const authorizeUser = (...roles) => {
         .json({ msg: "You don't have permission, please contact admin" });
     }
     next();
+  };
+};
+
+export const authorizeRights = (...rights) => {
+  return (req, res, next) => {
+    const allowed = rights.every((right) => req.user?.rights?.[right]);
+    if (!allowed) {
+      return res
+        .status(403)
+        .json({ msg: "You don't have permission, please contact admin" });
+    }
+    return next();
   };
 };

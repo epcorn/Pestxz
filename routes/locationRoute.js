@@ -18,6 +18,7 @@ import {
   statusUnscheduled,
   unScheduleReport,
 } from "../controllers/unScheduleController.js";
+import { authorizeRights } from "../middleware/authMiddleware.js";
 const router = express.Router();
 
 router.post("/makeQrDoc", makeQrFile);
@@ -36,7 +37,7 @@ router
   .route("/:id")
   .get(getLocationDetails)
   .put(updateLocation)
-  .delete(deleteLocation);
+  .delete(authorizeRights("delete"), deleteLocation);
 
 router.post("/assign", assignLocation); // added new
 export default router;

@@ -11,7 +11,6 @@ import {
 import RegularForm from "../components/modals/RegularForm";
 import ServiceShow from "../components/single_location/ServiceShow";
 import AllScheduleService from "../components/single_location/AllScheduleService";
-import { IoIosArrowDown } from "react-icons/io";
 import { useGetSingleUserQuery } from "../redux/userSlice";
 import AllPremise from "../components/single_location/AllPremise";
 import UnScheduledList from "../components/single_location/UnScheduledList";
@@ -23,41 +22,52 @@ import ProductShow from "../components/single_location/ProductShow";
 import ProductServiceForm from "../components/modals/ProductServiceForm";
 import ProductLists from "../components/ProductLists";
 
+const OverviewPanel = ({ title, count, accent = "blue", children }) => {
+  const accents = {
+    blue: "bg-blue-50 border-blue-100",
+    red: "bg-red-50 border-red-100",
+    emerald: "bg-emerald-50 border-emerald-100",
+    amber: "bg-amber-50 border-amber-100",
+    violet: "bg-violet-50 border-violet-100",
+  };
 
-
-const getLocalString = (date) => {
-  const offset = date.getTimezoneOffset();
-  const localDate = new Date(date.getTime() - offset * 60 * 1000);
-  return localDate.toISOString().slice(0, 16); // Extracts "YYYY-MM-DDTHH:mm"
+  return (
+    <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+      <header className={`flex items-center justify-between border-b px-4 py-3 ${accents[accent]}`}>
+        <h2 className="text-base font-bold text-neutral-800 md:text-lg">
+          {title}
+          {typeof count === "number" && (
+            <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-neutral-600">
+              {count}
+            </span>
+          )}
+        </h2>
+      </header>
+      <div className="p-3">{children}</div>
+    </section>
+  );
 };
-
 
 const SingleLocation = () => {
   const { id } = useParams();
   const { user, isModalOpen } = useSelector((store) => store.helper);
-  const [regular, setRegular] = useState(false);
   const [toggleLists, setToggleLists] = useState("");
   const dispatch = useDispatch();
   const [show, setShow] = useState(false);
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
 
-  let today = new Date(date);
+  const today = new Date(date);
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.scrollY > 50) {
-        setShow(true)
-      } else { setShow(false) }
-    }
-    window.addEventListener("scroll", handleScroll)
-    return () => window.removeEventListener("scroll", handleScroll)
-  }, [])
+      setShow(window.scrollY > 50);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
-  const { data: DBUser } = useGetSingleUserQuery(user._id, { skip: !user?._id })
+  const { data: DBUser } = useGetSingleUserQuery(user._id, { skip: !user?._id });
   const { data, isLoading, error } = useSingleLocationDetailsQuery(id);
-
-
-
   const servicesIds = data?.location?.service?.map(s => s.serviceId);
 
   const tabs = [
@@ -121,16 +131,18 @@ const SingleLocation = () => {
             </p>
           </div>
 
-          <div className="space-x-2 outline p-3 bg-neutral-600 text-white">
-            <label htmlFor="date-picker">Change todays Date</label>
-            <input
-              id="date-picker"
-              type="date"
-              value={date} // Add value for controlled input stability
-              onChange={(e) => setDate(e.target.value)}
-              className="outline px-2 py-1"
-            />
-          </div>
+          {user?.type !== "ClientEmployee" && (
+            <div className="space-x-2 outline p-3 bg-neutral-600 text-white">
+              <label htmlFor="date-picker">Change todays Date</label>
+              <input
+                id="date-picker"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="outline px-2 py-1"
+              />
+            </div>
+          )}
 
           <div className="px-0 space-y-6">
             {/* ===== SERVICE / PRODUCT TABLES ===== */}
@@ -194,7 +206,8 @@ const SingleLocation = () => {
             <div>
               <div className="flex flex-wrap gap-2 text-xs md:text-sm font-semibold border-b border-neutral-400 pb-3">
                 {tabs.map(({ key, label }) => (
-                  <span
+                  <button
+                    type="button"
                     key={key}
                     onClick={() => setToggleLists(toggleLists === key ? "" : key)}
                     className={`px-4 py-1.5 rounded-full cursor-pointer transition-all outline ${toggleLists === key
@@ -203,20 +216,15 @@ const SingleLocation = () => {
                       }`}
                   >
                     {label}
-                  </span>
+                  </button>
                 ))}
               </div>
 
               {/* ===== TAB CONTENT ===== */}
               <div className="mt-4">
                 {toggleLists === "allComp" && (
-                  <div className="bg-white rounded-2xl border overflow-hidden shadow-sm">
-                    <h2 className="text-lg font-bold px-5 py-3 border-b bg-red-100 flex justify-between items-center">
-                      <span>All Complaints ({data?.complaints?.length})</span>
-                      <IoIosArrowDown className={`${isModalOpen?.allComp ? "rotate-180" : ""} transition-all`} />
-                    </h2>
-
-                    <div className="outline m-2 rounded-b-lg">
+                  <OverviewPanel title="All Complaints" count={data?.complaints?.length || 0} accent="red">
+                    <div className="overflow-hidden rounded-lg border border-neutral-200">
                       <div className="hidden md:grid grid-cols-12 bg-neutral-100 border-b text-sm font-bold uppercase tracking-wider text-neutral-600 py-3 px-4 text-center">
                         <div className="col-span-2 text-left">Complaint No.</div>
                         <div className="col-span-2">Date</div>
@@ -270,68 +278,45 @@ const SingleLocation = () => {
                         <p className="text-center text-neutral-500 py-6">No Complaints found...</p>
                       )}
                     </div>
-                  </div>
+                  </OverviewPanel>
                 )}
 
                 {toggleLists === "allProducts" && (
-                  <div className="bg-white rounded-2xl border overflow-hidden shadow-sm">
-                    <h2 className="text-lg font-bold px-5 py-3 border-b bg-blue-50 flex justify-between items-center">
-                      <span>All Porducts Services Done ({data?.productsService?.length || 0})</span>
-                      <IoIosArrowDown className={`${isModalOpen?.allReg ? "rotate-180" : ""} transition-all`} />
-                    </h2>
-                    <div className="p-2">
-                      <ProductLists data={data?.productsService} today={today} />
-                    </div>
-                  </div>
+                  <OverviewPanel title="All Product Services Done" count={data?.productsService?.length || 0} accent="emerald">
+                    <ProductLists data={data?.productsService} today={today} />
+                  </OverviewPanel>
                 )}
 
                 {toggleLists === "allReg" && (
-                  <div className="bg-white rounded-2xl border overflow-hidden shadow-sm">
-                    <h2 className="text-lg font-bold px-5 py-3 border-b bg-blue-50 flex justify-between items-center">
-                      <span>All Scheduled Services Done ({data?.regularService.length || 0})</span>
-                      <IoIosArrowDown className={`${isModalOpen?.allReg ? "rotate-180" : ""} transition-all`} />
-                    </h2>
+                  <OverviewPanel title="All Scheduled Services Done" count={data?.regularService?.length || 0} accent="blue">
                     <AllScheduleService data={data?.regularService} today={today} />
-
-                  </div>
+                  </OverviewPanel>
                 )}
 
                 {toggleLists === "allUnsch" && (
-                  <div className="bg-white rounded-2xl border  overflow-hidden shadow-sm">
-                    <h2 className="text-base md:text-lg font-bold border-b px-5 py-3 bg-blue-50 flex justify-between items-center">
-                      <span>All Un-Scheduled Services ({data?.unscheduled.length || 0})</span>
-                      <IoIosArrowDown className={`${isModalOpen?.allReg ? "rotate-180" : ""} transition-all`} />
-                    </h2>
-                    <div className="p-2">
-                      {!isLoading && <UnScheduledList work={data?.unscheduled || []} today={today} />}
-                    </div>
-                  </div>
+                  <OverviewPanel title="All Un-Scheduled Services" count={data?.unscheduled?.length || 0} accent="violet">
+                    {!isLoading && <UnScheduledList work={data?.unscheduled || []} today={today} />}
+                  </OverviewPanel>
                 )}
 
                 {toggleLists === "allCasual" && (
-                  <div className="bg-white rounded-2xl border  overflow-hidden shadow-sm">
-                    <h2 className="text-base md:text-lg border-b font-bold px-5 py-3 bg-blue-50 flex justify-between items-center">
-                      <span>All Casual Services ({data?.casuals?.length || 0})</span>
-                      <IoIosArrowDown className={`${isModalOpen?.allCasual ? "rotate-180" : ""} transition-all`} />
-                    </h2>
-                    <div className="p-2">
-                      <CasualLists work={data?.casuals || []} today={today} />
-                    </div>
-                  </div>
+                  <OverviewPanel title="All Casual Services" count={data?.casuals?.length || 0} accent="amber">
+                    <CasualLists work={data?.casuals || []} today={today} />
+                  </OverviewPanel>
                 )}
               </div>
             </div>
 
             {/* ===== PRODUCT SERVICE FORM ===== */}
-            {DBUser?.rights?.scan_Scheduled && data?.location?.product?.length > 0 && (
+            {user?.type !== "ClientEmployee" && DBUser?.rights?.scan_Scheduled && data?.location?.product?.length > 0 && (
               <ProductServiceForm products={data?.location?.product} today={date} />
             )}
 
             {/* ===== REGULAR SERVICE FORM + PREMISE HISTORY ===== */}
             <div className="space-y-6">
-              {data?.location?.service.length > 0 && DBUser && DBUser?.rights?.scan_Scheduled && (
+              {user?.type !== "ClientEmployee" && data?.location?.service?.length > 0 && DBUser && DBUser?.rights?.scan_Scheduled && (
                 <div className="bg-neutral-50 rounded-xl border border-neutral-200 shadow-inner p-1">
-                  <RegularForm serviceData={data?.location?.service} id={data?.location?._id} locationName={data?.location?.floor} type={'regular'} setRegular={setRegular} today={today} />
+                  <RegularForm serviceData={data?.location?.service} id={data?.location?._id} locationName={data?.location?.floor} type={'regular'} today={today} />
                 </div>
               )}
 
@@ -339,10 +324,10 @@ const SingleLocation = () => {
                 <h2 className="font-bold text-lg text-white px-1 mb-2">
                   All Premise Services
                 </h2>
-                {data?.location?.service.length > 0 && DBUser && DBUser?.rights?.scan_Scheduled ?
+                {data?.location?.service?.length > 0 && DBUser && DBUser?.rights?.scan_Scheduled ?
                   <div className="overflow-auto w-full">
                     <AllPremise today={date} />
-                  </div> : 
+                  </div> :
                   <div className="py-10 text-center bg-white">
                     No services Pending for today
                   </div>

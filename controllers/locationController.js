@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 import Casual from "../models/casualServiceModel.js";
 import Client from "../models/clientModel.js";
-import Counter from "../models/counterModel.js";
 import Location from "../models/locationModel.js";
 import Service from "../models/serviceModel.js";
 import { Unscheduled } from "../models/unScheduleModel.js";
@@ -13,6 +12,7 @@ import {
   formatProducts,
   formatServices,
   generateSchedule,
+  productCounter,
   productQrCodeGenerator,
   qrCodeGenerator,
   releaseProductCounter,
@@ -30,40 +30,6 @@ const internalRoles = [
   "TeamLeader",
   "BranchAdmin",
 ];
-
-export async function productCounter(code, client) {
-  const productCode = `${client.contractNo}_${code}`;
-
-  let counter = await Counter.findOneAndUpdate(
-    { productCode: productCode },
-    { $inc: { seq: 1 } },
-    { new: true },
-  );
-
-  if (!counter) {
-    try {
-      counter = await Counter.create({
-        productCode: productCode,
-        seq: 2,
-      });
-    } catch (err) {
-      if (err.code === 11000) {
-        // another request created it first — just increment normally
-        counter = await Counter.findOneAndUpdate(
-          { productCode: productCode },
-          { $inc: { seq: 1 } },
-          { new: true },
-        );
-      } else {
-        throw err;
-      }
-    }
-  }
-
-  const today = new Date().getFullYear();
-  const paddedSeq = String(counter.seq).padStart(3, "0");
-  return `${productCode}-${today.toString().slice(2)}-${paddedSeq}`;
-}
 
 export const qrCounter = async (req, res) => {
   const { id } = req.params;
@@ -242,7 +208,7 @@ export const addLocation = async (req, res) => {
 
     newLocation.service = formattedServices;
     newLocation.product = formattedProduct;
-console.log(client, client.contractNo);
+    console.log(client, client.contractNo);
     let qrLink = "";
     if (type.includes("service")) {
       const qrData = await qrCodeGenerator({
@@ -425,6 +391,7 @@ export const updateLocation = async (req, res) => {
     changes,
     confirmRemoval = {},
   } = req.body;
+  const selectedTypes = Array.isArray(type) ? type : [];
 
   try {
     const existingLocation = await Location.findById(id);
@@ -432,9 +399,11 @@ export const updateLocation = async (req, res) => {
       return res.status(404).json({ msg: "Location not found" });
 
     const removingService =
-      !type.includes("service") && existingLocation.service?.length > 0;
+      !selectedTypes.includes("service") &&
+      existingLocation.service?.length > 0;
     const removingProduct =
-      !type.includes("product") && existingLocation.product?.length > 0;
+      !selectedTypes.includes("product") &&
+      existingLocation.product?.length > 0;
 
     if (removingService && !confirmRemoval.service) {
       return res.status(409).json({
@@ -454,7 +423,7 @@ export const updateLocation = async (req, res) => {
     const contractEnd = new Date(client.endDate);
 
     let formattedServices = [];
-    if (type.includes("service") && serviceReq?.length) {
+    if (selectedTypes.includes("service") && serviceReq?.length) {
       const { formatted, error } = formatServices(
         serviceReq,
         existingLocation.service,
@@ -467,7 +436,7 @@ export const updateLocation = async (req, res) => {
     }
 
     let formattedProduct = [];
-    if (type.includes("product") && productReq?.length) {
+    if (selectedTypes.includes("product") && productReq?.length) {
       const { formatted, error } = await formatProducts(
         productReq,
         existingLocation.product,
@@ -498,23 +467,26 @@ export const updateLocation = async (req, res) => {
         to: subLocation,
       };
 
-    if (type.includes("service"))
+    if (selectedTypes.includes("service"))
       Object.assign(
         diff,
         diffServices(existingLocation.service, formattedServices),
       );
-    if (type.includes("product"))
+    if (selectedTypes.includes("product"))
       Object.assign(
         diff,
         await diffProducts(existingLocation.product, formattedProduct),
       );
 
-    if (type.includes("service") && !existingLocation.service?.length)
+    if (selectedTypes.includes("service") && !existingLocation.service?.length)
       diff.serviceAdded = formattedServices.map((s) => s.serviceName);
-    if (!type.includes("service") && existingLocation.service?.length)
+    if (!selectedTypes.includes("service") && existingLocation.service?.length)
       diff.serviceRemoved = existingLocation.service.map((s) => s.serviceName);
 
-    if (!type.includes("product") && existingLocation.product?.length) {
+    if (
+      !selectedTypes.includes("product") &&
+      existingLocation.product?.length
+    ) {
       diff.productRemoved = existingLocation.product.map((p) => p.productName);
       await Promise.all(
         existingLocation.product.map((p) =>
@@ -546,7 +518,7 @@ export const updateLocation = async (req, res) => {
         link: `https://pestxz.onrender.com/location/${id}`,
         floor,
         location: `${location}, ${subLocation}`,
-        cn:client.contractNo
+        cn: client.contractNo,
       });
       fs.writeFileSync("./tmp/qr.jpeg", qrData);
 
@@ -571,8 +543,8 @@ export const updateLocation = async (req, res) => {
           subLocation,
           location,
           qr: qrLink,
-          service: type.includes("service") ? formattedServices : [],
-          product: type.includes("product") ? formattedProduct : [],
+          service: selectedTypes.includes("service") ? formattedServices : [],
+          product: selectedTypes.includes("product") ? formattedProduct : [],
         },
         ...(changeEntry && { $push: { changes: changeEntry } }),
       },
@@ -593,8 +565,6 @@ export const updateLocation = async (req, res) => {
 export const deleteLocation = async (req, res) => {
   const { id } = req.params;
   try {
-    if (!req.user.rights.delete)
-      return res.status(403).json({ msg: "You are not allowed to delete" });
     const location = await Location.findById(id);
     if (!location) return res.status(404).json({ msg: "Location not found" });
 

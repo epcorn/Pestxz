@@ -80,7 +80,7 @@ export default ProductServiceForm
 
 function ProductServiceCard({ product, today, currentUser, onSubmitted, id }) {
   const dispatch = useDispatch()
-  const { isModalOpen } = useSelector(store => store.helper)
+  const { isModalOpen, user } = useSelector(store => store.helper)
   const pid = product._id;
   const [upload] = useImgUploaderMutation();
   const { handleSubmit, register, setValue, watch, formState: { isSubmitting, isSubmitSuccessful } } = useForm({
@@ -169,7 +169,11 @@ function ProductServiceCard({ product, today, currentUser, onSubmitted, id }) {
     try {
       const res = await addProducts(payload).unwrap()
       onSubmitted(pid)
-      socket.emit("services", { ...res, url: `/location/${id}` })
+      socket.emit("services", {
+        ...res,
+        client: res?.client || user?.client || currentUser?.client,
+        url: `/location/${id}`,
+      })
       toast.success(res.msg || "Product service successfull")
     } catch (error) {
       console.error('error saving product service', error)

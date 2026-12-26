@@ -1,6 +1,5 @@
-import { io } from "../server";
-
-io.on("connection", (socket) => {
+export const setupSocket = (io) => {
+  io.on("connection", (socket) => {
   socket.on("join-admin", (role) => {
     if (
       [
@@ -26,7 +25,8 @@ io.on("connection", (socket) => {
 
   // services
   socket.on("services", (data) => {
-    io.to("admin-room").to(`client-${data.client}`).emit("services", data); // 👈 was broadcast.emit
+    io.to("admin-room").emit("services", data);
+    if (data?.client) io.to(`client-${data.client}`).emit("services", data);
   });
   socket.on("unscheduled-raised", (data) => {
     io.to("admin-room").emit("new-unscheduled-work", data); // 👈 was broadcast.emit
@@ -58,4 +58,5 @@ io.on("connection", (socket) => {
   socket.on("complaint-assigned", (data) => {
     io.to("admin-room").emit("complaint-assigned", data);
   });
-});
+  });
+};

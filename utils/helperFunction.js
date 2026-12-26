@@ -7,10 +7,36 @@ import { v2 as cloudinary } from "cloudinary";
 import brevo from "@getbrevo/brevo";
 import Location from "../models/locationModel.js";
 import Client from "../models/clientModel.js";
-import { productCounter } from "../controllers/locationController.js";
 import mongoose from "mongoose";
 import Counter from "../models/counterModel.js";
 import path from "path";
+
+export async function productCounter(code, client) {
+  const productCode = `${client.contractNo}_${code}`;
+
+  let counter = await Counter.findOneAndUpdate(
+    { productCode },
+    { $inc: { seq: 1 } },
+    { new: true },
+  );
+
+  if (!counter) {
+    try {
+      counter = await Counter.create({ productCode, seq: 2 });
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      counter = await Counter.findOneAndUpdate(
+        { productCode },
+        { $inc: { seq: 1 } },
+        { new: true },
+      );
+    }
+  }
+
+  const year = String(new Date().getFullYear()).slice(-2);
+  const sequence = String(counter.seq).padStart(3, "0");
+  return `${productCode}-${year}-${sequence}`;
+}
 
 export const capitalLetter = (name) => {
   return name
@@ -279,30 +305,37 @@ export const convertSvgToPngBuffer = async (svgString) => {
 export const uploadFile = async ({ filePath, remove = true }) => {
   try {
     const result = await cloudinary.uploader.upload(filePath, {
-      use_filename: true,
       folder: "Pestxz",
       resource_type: "auto",
-      transformation: [{ quality: 75 }],
     });
-
-    if (remove) fs.unlinkSync(filePath);
 
     return result.secure_url;
   } catch (error) {
-    console.log("Upload Error", error);
+    console.error("Upload error:", error);
     return false;
+  } finally {
+    if (remove) {
+      try {
+        await fspromise.unlink(filePath);
+      } catch (error) {
+        if (error.code !== "ENOENT") console.error("Temporary file cleanup error:", error);
+      }
+    }
   }
 };
 
-export async function uploadWithRetry(filePath, retries = 1) {
-  for (let i = 0; i <= retries; i++) {
-    try {
-      return await uploadFile({ filePath });
-    } catch (err) {
-      if (i === retries) throw err;
-    }
+export const uploadImage = async (file) => {
+  const compressedPath = await compressImage(file);
+
+  try {
+    return await uploadFile({ filePath: compressedPath, remove: false });
+  } finally {
+    await Promise.allSettled([
+      fspromise.unlink(compressedPath),
+      file.tempFilePath ? fspromise.unlink(file.tempFilePath) : Promise.resolve(),
+    ]);
   }
-}
+};
 
 export const sendEmail = async ({
   attachment,
@@ -584,7 +617,7 @@ export const formatServices = (
   contractEnd,
   day,
 ) => {
-  const valid = serviceReq.filter(
+  const valid = (serviceReq || []).filter(
     (s) => s.serviceId && s.serviceName && s.scopes?.length > 0,
   );
   if (!valid.length) return { error: "Please add at least one valid service" };
@@ -627,7 +660,7 @@ export const formatProducts = async (
   loc,
   client,
 ) => {
-  const valid = productReq.filter(
+  const valid = (productReq || []).filter(
     (p) => p.productId && p.versionId && p.frequency,
   );
   if (!valid.length) return { error: "Please fill all product fields" };

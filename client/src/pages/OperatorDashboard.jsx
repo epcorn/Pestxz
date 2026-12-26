@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import UnscheduledNotification from '../components/dashboard/UnscheduledNotification';
 import { useGetAllAssignedWorkQuery, useGetCasualsQuery } from '../redux/serviceSlice';
@@ -14,8 +14,6 @@ function OperatorDashboard() {
   const { data: assignedWork } = useGetAllAssignedWorkQuery();
   const { data: casuals } = useGetCasualsQuery();
   const { data: unschedule } = useGetUnscheduledReportsQuery("Operator", { refetchOnReconnect: true })
-
-  console.log(casuals, unschedule);
 
   return (
     <div className='mx-auto'>
@@ -50,7 +48,7 @@ function OperatorDashboard() {
         {toggle.name === "Un-Scheduled Work" &&
           <>
             <h3 className='text-lg text-center font-bold m-2 '>Total Unscheduled Reports {unschedule?.length} </h3>
-            <UnScheduledList toggle={'Un-Scheduled Work'} work={unschedule} />
+            <UnScheduledList type="unschedule" work={unschedule} />
           </>
         }
         {toggle.name === "Casual" &&

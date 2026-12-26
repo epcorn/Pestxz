@@ -1,6 +1,8 @@
 import React from 'react';
 import { useFieldArray } from 'react-hook-form';
 import { frequencies } from '../../utils/helperFunctions';
+import { X } from 'lucide-react';
+import Button from "../Button";
 
 function ServiceSection({ allServices, control, register, setValue, watch, locationDetails }) {
   const { fields: serviceFields, append, remove } = useFieldArray({
@@ -15,12 +17,10 @@ function ServiceSection({ allServices, control, register, setValue, watch, locat
     setValue(`serviceReq.${index}.scopes`, []);
   };
 
-  // ─── PART 1: AUTO-SELECT ALL CONSUMABLES BY DEFAULT ON SCOPE CHECK ───
   const handleScopeToggle = (serviceIndex, scope, isChecked) => {
     const currentScopes = watch(`serviceReq.${serviceIndex}.scopes`) || [];
 
     if (isChecked) {
-      // 💡 ALL SELECTED BY DEFAULT: Map all consumables automatically with a default calibration of "0"
       const autoConsumables = (scope.consumables || []).map((con) => ({
         consumableId: con._id,
         consumableName: con.name,
@@ -36,7 +36,6 @@ function ServiceSection({ allServices, control, register, setValue, watch, locat
         }
       ]);
     } else {
-      // If the scope is unchecked, remove it entirely
       setValue(
         `serviceReq.${serviceIndex}.scopes`,
         currentScopes.filter((s) => s.scopeId !== scope._id)
@@ -44,16 +43,17 @@ function ServiceSection({ allServices, control, register, setValue, watch, locat
     }
   };
 
-  // ─── PART 2: ALLOW MANUAL DESELECT/SELECT OF INDIVIDUAL CONSUMABLES ───
   const handleConsumableToggle = (serviceIndex, scopeId, consumable, isChecked) => {
     const currentScopes = watch(`serviceReq.${serviceIndex}.scopes`) || [];
-    const updatedScopes = [...currentScopes];
+    const updatedScopes = currentScopes.map((scope) => ({
+      ...scope,
+      consumables: [...(scope.consumables || [])],
+    }));
     const scopeIndex = updatedScopes.findIndex((s) => s.scopeId === scopeId);
 
     if (scopeIndex === -1) return;
 
     if (isChecked) {
-      // Add back manually if re-checked
       updatedScopes[scopeIndex].consumables.push({
         consumableId: consumable._id,
         consumableName: consumable.name,
@@ -93,7 +93,6 @@ function ServiceSection({ allServices, control, register, setValue, watch, locat
           return (
             <div key={field.id} className="border border-gray-400 rounded-xl p-4 space-y-4 bg-white/80 shadow-sm">
 
-              {/* TOP HEADER CONTROLS */}
               <div className="grid md:grid-cols-3 gap-3 items-center ">
                 <div className="flex gap-2 items-center">
                   <span className="flex-shrink-0 w-6 h-6 flex items-center justify-center bg-gray-800 text-white rounded-full text-xs font-bold">
@@ -112,11 +111,19 @@ function ServiceSection({ allServices, control, register, setValue, watch, locat
                       </option>
                     ))}
                   </select>
+                  <Button
+                    type="button"
+                    label={<X size={18} />}
+                    xs
+                    color={"bg-red-700/30"}
+                    text={"text-red-600 border"}
+                    onClick={() => remove(index)}
+                  />
                 </div>
 
                 <select
                   {...register(`serviceReq.${index}.frequency`)}
-                  className="border bg-white h-10 border-gray-300 rounded-md px-2 text-sm capitalize focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-75"
+                  className="border bg-white h-10 border-gray-300 rounded-md px-2 text-sm capitalize focus:ring-2 focus:ring-blue-500  disabled:cursor-not-allowed disabled:opacity-75"
                   disabled={isDisabled}
                 >
                   <option value="">Select Frequency</option>
@@ -125,16 +132,9 @@ function ServiceSection({ allServices, control, register, setValue, watch, locat
                   ))}
                 </select>
 
-                <button
-                  type="button"
-                  className="h-10 text-sm font-medium border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 rounded-md transition"
-                  onClick={() => remove(index)}
-                >
-                  Remove Service
-                </button>
+
               </div>
 
-              {/* DYNAMIC SCOPES & CONSUMABLES */}
               {scopes.length > 0 && (
                 <div className="bg-gray-50 border rounded-lg space-y-1 p-2 max-h-52 overflow-y-auto">
                   {scopes.map((scope) => {
@@ -146,20 +146,19 @@ function ServiceSection({ allServices, control, register, setValue, watch, locat
                         <div className="flex items-center gap-2 border-b pb-1">
                           <input
                             type="checkbox"
-                            id={scope._id}
+                            id={`scope-${index}-${scope._id}`}
                             checked={isScopeSelected}
                             onChange={(e) => handleScopeToggle(index, scope, e.target.checked)}
                             className="rounded text-blue-600 cursor-pointer w-4 h-4"
                           />
-                          <label htmlFor={scope._id} className="font-semibold text-sm text-gray-800">{scope.scopeName}</label>
+                          <label htmlFor={`scope-${index}-${scope._id}`} className="font-semibold text-sm text-gray-800">{scope.scopeName}</label>
                         </div>
 
-                        {/* Consumables section */}
                         {isScopeSelected && (
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 items-center px-2 md:px-5 ">
                             {scope.consumables?.map((consumable) => {
                               const conIndex = selectedScopesData[scopeIndex]?.consumables?.findIndex((c) => c.consumableId === consumable._id);
-                              const isConsumableSelected = conIndex !== -1 && conIndex !== undefined;
+                              const isConsumableSelected = conIndex !== undefined && conIndex !== -1;
 
                               return (
                                 <div key={consumable._id} className="grid grid-cols-2 outline outline-gray-500 p-1 gap-4 items-center pl-6">
@@ -173,13 +172,14 @@ function ServiceSection({ allServices, control, register, setValue, watch, locat
                                     <span>{consumable.name}</span>
                                   </label>
 
-                                  <input
-                                    type="text"
-                                    placeholder="Calibration"
-                                    disabled={!isConsumableSelected}
-                                    {...register(`serviceReq.${index}.scopes.${scopeIndex}.consumables.${conIndex}.calibration`)}
-                                    className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-2 focus:ring-blue-500 bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                                  />
+                                  {isConsumableSelected && (
+                                    <input
+                                      type="text"
+                                      placeholder="Calibration"
+                                      {...register(`serviceReq.${index}.scopes.${scopeIndex}.consumables.${conIndex}.calibration`)}
+                                      className="border border-gray-300 rounded px-2 py-1 text-xs focus:ring-2 focus:ring-blue-500 bg-gray-50"
+                                    />
+                                  )}
                                 </div>
                               );
                             })}

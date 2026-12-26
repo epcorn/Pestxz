@@ -3,10 +3,9 @@ import { AiOutlineMenuFold, AiOutlineMenuUnfold } from "react-icons/ai";
 import { BsBarChartFill, BsDatabaseFillAdd } from "react-icons/bs";
 import { FaBuilding, FaFileAlt, FaPowerOff, FaUser } from "react-icons/fa";
 import { FaBug } from "react-icons/fa6";
-import { AiOutlineAudit } from "react-icons/ai";
 import { MdLocationOn } from "react-icons/md";
 import { useDispatch, useSelector } from "react-redux";
-import { NavLink, useMatch, useNavigate } from "react-router-dom";
+import { Link, NavLink, useMatch, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import logo from "../assets/logo12.png";
 import { removeCredentials } from "../redux/helperSlice";
@@ -14,6 +13,7 @@ import { useLogoutMutation } from "../redux/userSlice";
 import { useGetSingleClientQuery } from "../redux/clientSlice";
 import { MdOutlineQrCodeScanner } from "react-icons/md";
 import TickerTape from "./TickerTape";
+import { ScanFace } from "lucide-react";
 
 
 const roles = ["Admin", "Auditor", "Operator", "Supervisor", "TeamLeader", "BranchAdmin", "PestAdmin", "ClientAdmin", "ClientEmployee"]
@@ -168,17 +168,28 @@ const Sidebar = () => {
 
           </div>
 
-          {/* Right Section: Brand Logo */}
-          <div className="flex items-center gap-1 md:gap-3 bg-slate-50 pl-4 pr-3 py-1.5 rounded-xl border border-slate-100">
-            <div className="hidden md:flex flex-col items-start justify-center order-2">
-              <span className=" text-lg md:text-2xl font-extrabold tracking-tight text-slate-900 leading-none">
-                PestXZ
-              </span>
-              <span className="text-[0.5rem] md:text-[0.6rem] font-medium uppercase tracking-wider text-slate-400 mt-1 leading-none">
-                Powered by
-              </span>
+          {/* Right Section: Scanner shortcut & Brand */}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <Link
+              to="/dashboard/scan"
+              aria-label="Open QR scanner"
+              title="Scan QR"
+              className="grid h-10 w-10 place-items-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700 transition-colors hover:border-sky-300 hover:bg-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+            >
+              <ScanFace className="h-6 w-6" />
+            </Link>
+
+            <div className="hidden items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-1.5 md:flex">
+              <img src={logo} className="h-8 w-auto object-contain" alt="PestXZ Logo" />
+              <div className="flex flex-col items-start leading-none">
+                <span className="text-lg font-extrabold tracking-tight text-slate-900 md:text-xl">
+                  PestXZ
+                </span>
+                <span className="mt-1 text-[0.55rem] font-medium uppercase tracking-wider text-slate-400">
+                  Powered by
+                </span>
+              </div>
             </div>
-            <img src={logo} className="h-7 md:h-10 w-auto object-contain order-1" alt="PestXZ Logo" />
           </div>
 
         </div>

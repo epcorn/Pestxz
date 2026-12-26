@@ -1,9 +1,9 @@
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { toast } from "react-toastify";
-import React, { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useAllServiceQuery, useGetProductsQuery } from "../../redux/adminSlice";
 import { useAddLocationMutation, useUpdateLocationMutation } from "../../redux/locationSlice";
-import { Button, InputRow, InputSelect, Loading } from "..";
+import { Button, InputRow, Loading } from "..";
 import { useDispatch, useSelector } from "react-redux";
 import FormModal from "./FormModal";
 import { toggleModal } from "../../redux/helperSlice";
@@ -20,22 +20,33 @@ const defaultService = {
   scopes: [],
 };
 
+const defaultProduct = {
+  _id: null,
+  product: null,
+  version: null,
+  code: "",
+  frequency: null,
+  specification: "",
+  calibrations: [],
+  isNew: true,
+};
+
 
 const LocationModal = ({ clientId, locationDetails }) => {
   const dispatch = useDispatch();
   const { isModalOpen, user } = useSelector((store) => store.helper);
-  const [type, setType] = useState(["service"]); // always an array
+  const [type, setType] = useState(["service"]);
 
   const [add, { isLoading: addLoading }] = useAddLocationMutation();
   const [update, { isLoading: updateLoading }] = useUpdateLocationMutation();
 
-  const { data: products, isLoading: prLoading } = useGetProductsQuery();
+  const { data: products } = useGetProductsQuery();
   const { data = {}, isLoading, isFetching } = useAllServiceQuery();
   const allServices = data?.services?.flatMap((ser) => ser.service) || [];
 
 
   const hasExistingProducts = locationDetails?.product?.length > 0;
-  const hasExistingServices = locationDetails?.service?.length > 0
+  const hasExistingServices = locationDetails?.service?.length > 0;
 
   const handleTypeToggle = (key, hasExisting) => {
     setType((prev) => {
@@ -71,19 +82,17 @@ const LocationModal = ({ clientId, locationDetails }) => {
       serviceReq: [defaultService],
       code: "",
       specification: "",
-      calibrations: [],
       products: [
-        { _id: null, product: null, version: null, code: '', frequency: null, specification: "", calibration: [] }
+        defaultProduct,
       ]
     },
   });
 
-  const serviceReq = watch("serviceReq");
-
-  const allProducts = products?.map(pr => ({
-    label: pr.name, value: pr._id
-  }))
-  const prFrequency = frequencies.map(f => ({ label: f, value: f }))
+  const allProducts = products?.map((product) => ({
+    label: product.name,
+    value: product._id,
+  })) || [];
+  const prFrequency = frequencies.map((frequency) => ({ label: frequency, value: frequency }));
 
   // populate form when editing an existing location
   useEffect(() => {
@@ -95,7 +104,7 @@ const LocationModal = ({ clientId, locationDetails }) => {
         serviceReq: [defaultService],
         code: "",
         specification: "",
-        calibrations: [],
+        products: [defaultProduct],
       });
       setType(["service"]);
       return;
@@ -105,8 +114,6 @@ const LocationModal = ({ clientId, locationDetails }) => {
 
     const hasProduct = locationDetails.product?.length > 0;
     const hasService = locationDetails.service?.length > 0;
-    const pr = locationDetails.product?.[0];
-
     // derive active types from what the location actually has
     const activeTypes = [];
     if (hasService) activeTypes.push("service");
@@ -127,7 +134,7 @@ const LocationModal = ({ clientId, locationDetails }) => {
           code: pr?.code || '',
           specification: pr?.specification || "",
           calibrations: pr?.calibrations ?? [],
-        })) : [{ _id: null, product: null, version: [], code: '', frequency: null, specification: '', calibration: [] }],
+        })) : [defaultProduct],
 
       serviceReq: hasService
         ? locationDetails.service.map((ser) => ({
@@ -149,10 +156,8 @@ const LocationModal = ({ clientId, locationDetails }) => {
   }, [locationDetails, reset]);
 
   const submit = async (data) => {
-    data.clientId = clientId;
-    data.type = type;
-
-    data.confirmRemoval = {
+    const payload = { ...data, clientId, type };
+    payload.confirmRemoval = {
       service: hasExistingServices && !type.includes("service"),
       product: hasExistingProducts && !type.includes("product"),
     };
@@ -170,13 +175,18 @@ const LocationModal = ({ clientId, locationDetails }) => {
         toast.warning("Please add at least one service");
         return;
       }
-      data.serviceReq = validServices;
+      payload.serviceReq = validServices;
     }
 
     if (type.includes("product")) {
-      const validProducts = data?.products?.filter((p) => p.product.value && p.version.value && p.version.label && p.frequency.value);
-      console.log(validProducts)
-      data.productReq = validProducts?.map(p => ({
+      const validProducts = data?.products?.filter(
+        (product) => product.product?.value && product.version?.value && product.frequency?.value,
+      ) || [];
+      if (!validProducts.length) {
+        toast.warning("Please add at least one product");
+        return;
+      }
+      payload.productReq = validProducts.map((p) => ({
         _id: p._id || undefined,
         productId: p.product.value,
         productName: p.product.label,
@@ -188,7 +198,6 @@ const LocationModal = ({ clientId, locationDetails }) => {
         calibrations: p.calibrations ?? [],
       }));
     }
-    console.log(data.productReq)
 
     if (locationDetails && !data.changes?.trim()) {
       toast.warning("Please specify what changed and why");
@@ -198,9 +207,9 @@ const LocationModal = ({ clientId, locationDetails }) => {
     try {
       let res;
       if (locationDetails) {
-        res = await update({ id: locationDetails._id, data }).unwrap();
+        res = await update({ id: locationDetails._id, data: payload }).unwrap();
       } else {
-        res = await add(data).unwrap();
+        res = await add(payload).unwrap();
       }
       toast.success(res?.msg);
       reset();
@@ -212,12 +221,12 @@ const LocationModal = ({ clientId, locationDetails }) => {
   };
 
   const formBody = (
-    <div className="grid md:grid-cols-3 gap-x-4">
+    <div className="grid md:grid-cols-3 gap-x-4 gap-y-2 outline m-1 p-2  content-start">
       <InputRow label="Floor" id="floor" errors={errors} register={register} />
       <InputRow label="Location" id="location" errors={errors} register={register} />
       <InputRow label="Sub Location" id="subLocation" errors={errors} register={register} required={false} />
 
-      <div className="col-span-3 flex items-center *:flex *:items-center *:gap-3 gap-5 my-2 px-2">
+      <div className="col-span-3 row-span-full flex items-center *:flex *:items-center *:gap-3 gap-5 my-2 px-2">
         <h3 className="font-semibold">Please select:</h3>
 
         <div className="outline outline-gray-400 px-2 rounded">
@@ -266,7 +275,7 @@ const LocationModal = ({ clientId, locationDetails }) => {
       )}
 
       {locationDetails && (
-        <div className="col-span-3 flex m-1 p-2 justify-between items-center">
+        <div className="mb-auto col-span-3 flex m-1 p-2 justify-between items-center">
           <div>
             <InputRow
               label="Please specify Reason"

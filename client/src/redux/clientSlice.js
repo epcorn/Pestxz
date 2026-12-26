@@ -8,7 +8,7 @@ export const clientSlice = apiSlice.injectEndpoints({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Client"],
+      invalidatesTags: ["Client", "Location"],
     }),
     allClients: builder.query({
       query: (params = {}) => {
@@ -19,19 +19,20 @@ export const clientSlice = apiSlice.injectEndpoints({
           url: `/api/client${queryString}`,
         };
       },
+      providesTags: ["Client"],
     }),
     deleteClient: builder.mutation({
       query: (id) => ({
         url: `/api/client/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Client"],
+      invalidatesTags: ["Client", "Location"],
     }),
     getSingleClient: builder.query({
       query: (id) => ({
         url: `/api/client/${id}`,
       }),
-      invalidatesTags: ["Client"],
+      providesTags: ["Client"],
     }),
     updateClient: builder.mutation({
       query: ({ id, data }) => ({
@@ -39,7 +40,7 @@ export const clientSlice = apiSlice.injectEndpoints({
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: ["Client"],
+      invalidatesTags: ["Client", "Location"],
     }),
   }),
 });

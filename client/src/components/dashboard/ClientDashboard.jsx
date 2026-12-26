@@ -53,8 +53,8 @@ const ClientDashboard = () => {
     sessionStorage.getItem("ClientDashboardToggle") || "Complaint",
   );
   const [selectedState, setSelectedState] = useState({
-    month: "overall",
-    date: "",
+    period: "overall",
+    startDate: "",
   });
   const [statusFilter, setStatusFilter] = useState("");
 
@@ -68,8 +68,8 @@ const ClientDashboard = () => {
   } = useAdminDashboardQuery(
     {
       id: user?.client,
-      filter: selectedState?.month,
-      startDate: selectedState?.month !== "overall" ? selectedState?.date : "",
+      filter: selectedState?.period,
+      startDate: selectedState?.period === "overall" ? "" : selectedState?.startDate,
     },
     { skip: !user?.client },
   );
@@ -106,7 +106,7 @@ const ClientDashboard = () => {
     };
 
     const status = map[statusKey];
-    
+
     if (status) setStatusFilter(status);
 
     setToggle("Complaint");
@@ -163,25 +163,35 @@ const ClientDashboard = () => {
             <div className="bg-white border w-fit ml-auto border-slate-300 rounded-lg px-2 shrink-0">
               <select
                 className="px-2 py-1.5 text-sm font-semibold text-slate-700 focus:outline-0 bg-transparent cursor-pointer"
-                value={selectedState.month}
-                onChange={(e) =>
-                  setSelectedState((prev) => ({
-                    ...prev,
-                    month: e.target.value,
-                  }))
+                value={selectedState.period}
+                onChange={(e) => {
+                  const now = new Date();
+                  const pad = (value) => String(value).padStart(2, "0");
+                  const defaultDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+                  setSelectedState({
+                    period: e.target.value,
+                    startDate:
+                      e.target.value === "monthly"
+                        ? defaultDate.slice(0, 7)
+                        : e.target.value === "weekly"
+                          ? defaultDate
+                          : "",
+                  });
+                }
                 }>
                 <option value="overall">Overall</option>
                 <option value="monthly">Monthly</option>
                 <option value="weekly">Weekly</option>
-                <option value="custom">Custom</option>
               </select>
-              {selectedState.month !== "overall" && (
+              {selectedState.period !== "overall" && (
                 <input
-                  type="date"
+                  type={selectedState.period === "monthly" ? "month" : "date"}
+                  value={selectedState.startDate}
+                  aria-label={selectedState.period === "monthly" ? "Select month" : "Select start date"}
                   onChange={(e) =>
                     setSelectedState((prev) => ({
                       ...prev,
-                      date: e.target.value,
+                      startDate: e.target.value,
                     }))
                   }
                 />
@@ -308,25 +318,25 @@ const ClientDashboard = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-2 mt-4">
-              <div className="rounded-2xl shadow-md p-4 bg-white flex items-center justify-center min-w-0">
-                <PieChart values={prObj} modelKey="Product Service" />
-              </div>
-              <div className="rounded-2xl shadow-md p-4 bg-white flex items-center justify-center min-w-0">
-                <PieChart
-                  values={{
-                    Open: complaintsData?.open || 0,
-                    "In Progress": complaintsData?.inProgress || 0,
-                    "Close Req": complaintsData?.closeReq || 0,
-                    Closed: complaintsData?.closed || 0,
-                  }}
-                  modelKey="Complaints"
-                />
-              </div>
-              <div className="rounded-2xl shadow-md p-4 bg-white flex items-center justify-center min-w-0">
-                <PieChart values={regObj} modelKey="Regular Service" />
-              </div>
-            </div>
+           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-2 mt-4">
+  <div className="rounded-2xl shadow-md p-4 bg-white flex items-center justify-center min-w-0">
+    <PieChart values={prObj} modelKey="Product Service" />
+  </div>
+  <div className="rounded-2xl shadow-md p-4 bg-white flex items-center justify-center min-w-0">
+    <PieChart values={regObj} modelKey="Regular Service" />
+  </div>
+  <div className="rounded-2xl md:col-span-2 lg:col-span-1 shadow-md p-4 bg-white flex items-center justify-center min-w-0">
+    <PieChart
+      values={{
+        Open: complaintsData?.open || 0,
+        "In Progress": complaintsData?.inProgress || 0,
+        "Close Req": complaintsData?.closeReq || 0,
+        Closed: complaintsData?.closed || 0,
+      }}
+      modelKey="Complaints"
+    />
+  </div>
+</div>
           </div>
 
           {/* Table Section with Ref for scrolling */}
@@ -362,11 +372,10 @@ const ClientDashboard = () => {
                           setStatusFilter("");
                           sessionStorage.setItem("ClientDashboardToggle", type);
                         }}
-                        className={`relative text-xs font-bold px-3 py-1.5 rounded tracking-wider uppercase transition-colors duration-150 outline-none ${
-                          isActive
+                        className={`relative text-xs font-bold px-3 py-1.5 rounded tracking-wider uppercase transition-colors duration-150 outline-none ${isActive
                             ? "text-white bg-blue-600"
                             : "text-slate-600 bg-slate-200 hover:bg-slate-300"
-                        }`}>
+                          }`}>
                         {type === "Regular" ? "Service" : type}
                       </button>
                     );

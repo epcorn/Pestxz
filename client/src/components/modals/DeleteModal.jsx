@@ -28,7 +28,7 @@ const DeleteModal = ({ title, handleDelete, isLoading, id, label }) => {
         }`}
       >
         <div
-          className={`bg-white rounded-xl shadow p-5 transition-all ${
+          className={`bg-white rounded-xl w-fit shadow p-5 transition-all ${
             isModalOpen.delete.id
               ? "scale-100 opacity-100"
               : "scale-125 opacity-0"
@@ -44,14 +44,14 @@ const DeleteModal = ({ title, handleDelete, isLoading, id, label }) => {
               <b>{isModalOpen.delete.name}?</b>
             </p>
           </div>
-          <div className="flex pt-2">
+          <div className="flex mt-5 justify-center">
             <Button
               label="Delete"
               color="bg-red-600"
               onClick={handleDelete}
               disabled={isLoading}
               isLoading={isLoading}
-              width="w-full"
+              width=""
             />
             <Button
               label="Cancel"
@@ -65,7 +65,7 @@ const DeleteModal = ({ title, handleDelete, isLoading, id, label }) => {
                 )
               }
               disabled={isLoading}
-              width="w-full"
+              width=""
             />
           </div>
         </div>

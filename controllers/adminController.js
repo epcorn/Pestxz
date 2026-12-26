@@ -4,11 +4,7 @@ import Client from "../models/clientModel.js";
 import Frequency from "../models/frequencyModal.js";
 import Location from "../models/locationModel.js";
 import Service from "../models/serviceModel.js";
-import {
-  capitalLetter,
-  compressImage,
-  uploadFile,
-} from "../utils/helperFunction.js";
+import { capitalLetter, uploadFile } from "../utils/helperFunction.js";
 import Product from "../models/productModel.js";
 import ProductService from "../models/productService.js";
 import Casual from "../models/casualServiceModel.js";
@@ -258,10 +254,17 @@ export const deleteService = async (req, res) => {
 };
 
 const getDateRange = (filter, startDate) => {
-  const now = startDate ? new Date(startDate) : new Date();
+  const [year, month, day = 1] = String(startDate || "")
+    .split("-")
+    .map(Number);
+  const now = startDate ? new Date(year, month - 1, day) : new Date();
+
+  if (Number.isNaN(now.getTime()))
+    return { dateFilter: {}, scheduleDateFilter: {} };
   let start = new Date(now);
   let end = new Date(now);
 
+   console.log("inside", JSON.stringify({ filter, startDate }), String(now));
   switch (filter?.toLowerCase()) {
     case "daily": {
       start.setHours(0, 0, 0, 0);
@@ -277,6 +280,7 @@ const getDateRange = (filter, startDate) => {
       break;
     }
     case "monthly": {
+      console.log("HIT monthly");
       start = new Date(now.getFullYear(), now.getMonth(), 1);
       end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
       break;
@@ -287,14 +291,14 @@ const getDateRange = (filter, startDate) => {
       break;
     }
     case "overall":
-    default: {
+    default:
+      console.log("HIT default", JSON.stringify(filter));
       return { dateFilter: {}, scheduleDateFilter: {} };
-    }
   }
 
   return {
     dateFilter: { createdAt: { $gte: start, $lt: end } },
-    scheduleDateFilter: { "combinedSchedules.date": { $gte: start, $lt: end } },
+    scheduleDateFilter: { date: { $gte: start, $lt: end } },
   };
 };
 
@@ -311,6 +315,9 @@ export async function adminDashboard(req, res) {
     ? { $match: { client: new mongoose.Types.ObjectId(id) } }
     : { $match: {} };
 
+  // console.log("req.originalUrl and req,query", req.originalUrl, req.query);
+  // console.log("getDateRange", getDateRange(filter, startDate));
+  // console.log(getDateRange.toString());
   // Calculate clean start & end date range based on filter and startDate
   const { dateFilter, scheduleDateFilter } = getDateRange(filter, startDate);
 
@@ -425,11 +432,8 @@ export async function adminDashboard(req, res) {
               { $unwind: "$product" },
               { $unwind: "$product.schedule" },
               {
-                $match: scheduleDateFilter["combinedSchedules.date"]
-                  ? {
-                      "product.schedule.date":
-                        scheduleDateFilter["combinedSchedules.date"],
-                    }
+                $match: scheduleDateFilter.date
+                  ? { "product.schedule.date": scheduleDateFilter.date }
                   : {},
               },
               {
@@ -451,11 +455,8 @@ export async function adminDashboard(req, res) {
               { $unwind: "$service" },
               { $unwind: "$service.schedule" },
               {
-                $match: scheduleDateFilter["combinedSchedules.date"]
-                  ? {
-                      "service.schedule.date":
-                        scheduleDateFilter["combinedSchedules.date"],
-                    }
+                $match: scheduleDateFilter.date
+                  ? { "service.schedule.date": scheduleDateFilter.date }
                   : {},
               },
               {

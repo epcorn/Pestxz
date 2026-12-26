@@ -13,6 +13,7 @@ function NewDashboard() {
     ClientAdmin: <ClientDashboard />,
     Admin: <AdminDashboard />,
     BranchAdmin: <AdminDashboard />,
+    TeamLeader: <AdminDashboard />,
     Operator: <OperatorDashboard />,
     Auditor: <AuditorDashboard />
   }
