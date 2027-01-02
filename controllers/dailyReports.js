@@ -226,7 +226,7 @@ export const dailyServiceReport = async (req, res) => {
       const groupedPests = {};
       for (let i = 0; i < regulars.length; i++) {
         const reg = regulars[i];
-        const service = reg?.regularService?.[0];
+        const service = reg?.regularService;
         if (service && service?.pestCount > 0) {
           const {
             serviceName: name,
@@ -393,7 +393,7 @@ export const dailyServiceReport = async (req, res) => {
 
         for (let i = 0; i < regulars.length; i++) {
           const reg = regulars[i];
-          const regs = reg.regularService?.[0];
+          const regs = reg.regularService;
           if (!regs) continue;
           const loc = reg.location || {};
 

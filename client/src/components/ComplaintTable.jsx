@@ -136,7 +136,7 @@ const ComplaintTable = ({ data, user, toggle }) => {
                 {/* Service */}
                 <td className="px-2 py-4 text-sm text-gray-800 text-center">
                   {isRegular ? (
-                    <span>{complaint.regularService?.[0]?.serviceName}</span>
+                    <span>{complaint.regularService?.serviceName}</span>
                   ) : (
                     <span>{complaint.complaintDetails?.service?.join(", ")}</span>
                   )}
@@ -146,7 +146,7 @@ const ComplaintTable = ({ data, user, toggle }) => {
                 <td className="px-2 py-4 text-center">
                   {isRegular ? (
                     <div className="inline-block whitespace-nowrap text-xs font-semibold border border-gray-300 px-2 py-1 rounded-lg text-gray-600 bg-gray-50">
-                      {complaint.regularService?.[0]?.userName}
+                      {complaint.regularService?.userName}
                     </div>
                   ) : (
                     <div className={`inline-block px-2 py-1 text-xs font-bold rounded-lg uppercase tracking-wide ${statusStyle[complaint.complaintDetails.status]}`}>

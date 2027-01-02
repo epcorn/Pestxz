@@ -52,9 +52,9 @@ function AllScheduleService({ data }) {
                         onClick={(e) => e.stopPropagation()}
                       >
                         <span className="text-xs font-bold uppercase md:hidden text-neutral-700">Images</span>
-                        {service.regularService[0].image ? (
+                        {service.regularService.image ? (
                           <div className="relative inline-block">
-                            <img src={service?.regularService[0].image} className="h-16" alt="" onMouseEnter={() =>
+                            <img src={service?.regularService.image} className="h-16" alt="" onMouseEnter={() =>
                               dispatch(
                                 toggleModal({
                                   name: `ReImage-${index}`,
@@ -65,7 +65,7 @@ function AllScheduleService({ data }) {
                               label="Show"
                               small
                               height="h-7"
-                              color={service?.regularService[0].image.length > 0 ? "bg-green-700 text-xs px-3 rounded hover:bg-green-800 transition text-white font-semibold" : "bg-neutral-200 cursor-not-allowed border border-neutral-300 text-neutral-700 text-xs px-3 rounded font-medium"}
+                              color={service?.regularService.image.length > 0 ? "bg-green-700 text-xs px-3 rounded hover:bg-green-800 transition text-white font-semibold" : "bg-neutral-200 cursor-not-allowed border border-neutral-300 text-neutral-700 text-xs px-3 rounded font-medium"}
                               onClick={() =>
                                 dispatch(
                                   toggleModal({
@@ -77,7 +77,7 @@ function AllScheduleService({ data }) {
                             /> */}
                             {isModalOpen[`ReImage-${index}`] && (
                               <ImagesModal
-                                image={service?.regularService[0].image}
+                                image={service?.regularService.image}
                                 name={`ReImage-${index}`}
                               />
                             )}
@@ -88,13 +88,13 @@ function AllScheduleService({ data }) {
                       </td>
                       <td className="md:border-r md:border-neutral-300 md:p-3 flex justify-between items-center md:table-cell">
                         <span className="text-xs font-bold uppercase md:hidden text-neutral-700">Pest Count</span>
-                        <span className="font-bold text-sm text-neutral-900">{service?.regularService?.[0]?.pestCount}</span>
+                        <span className="font-bold text-sm text-neutral-900">{service?.regularService?.pestCount}</span>
                       </td>
                       {/* DATE */}
                       <td className="md:border-r md:border-neutral-300 md:p-3 flex justify-between items-center md:table-cell text-right md:text-left">
                         <span className="text-xs font-bold uppercase md:hidden text-neutral-700">Date</span>
                         <div className="flex flex-col items-end md:items-start">
-                          <span className="text-sm text-neutral-900 font-bold md:font-semibold">{dateFormat(service?.regularService?.[0]?.serviceDate)}</span>
+                          <span className="text-sm text-neutral-900 font-bold md:font-semibold">{dateFormat(service?.regularService?.serviceDate)}</span>
                         </div>
                       </td>
 
@@ -103,10 +103,10 @@ function AllScheduleService({ data }) {
                         <span className="text-xs font-bold uppercase md:hidden text-neutral-700">Service</span>
                         <div className="flex flex-col min-w-0 text-right md:text-left max-w-[65%] md:max-w-full inline-block">
                           <span className="font-bold text-sm text-neutral-900 truncate block">
-                            {service.regularService[0].serviceName}
+                            {service.regularService.serviceName}
                           </span>
                           <span className="text-xs font-bold text-neutral-700 truncate block mt-0.5">
-                            {service.regularService[0].frequency}
+                            {service.regularService.frequency}
                           </span>
                         </div>
                       </td>
@@ -115,7 +115,7 @@ function AllScheduleService({ data }) {
                       <td className="md:p-3 flex justify-between items-center md:table-cell">
                         <span className="text-xs font-bold uppercase md:hidden text-neutral-700">Attend By</span>
                         <span className="inline-flex items-center rounded-md bg-neutral-100 px-2.5 py-0.5 text-xs font-bold text-neutral-900 border border-neutral-400 whitespace-nowrap">
-                          {service.regularService[0].userName}
+                          {service.regularService.userName}
                         </span>
                       </td>
                     </tr>
@@ -125,7 +125,7 @@ function AllScheduleService({ data }) {
                       <tr className="bg-neutral-300 block md:table-row">
                         <td colSpan="6" className="p-3 md:p-5 border-t border-neutral-300 block md:table-cell">
                           <div className="space-y-3 md:space-y-4">
-                            {service.regularService[0].scopes?.map((sc, i) => (
+                            {service.regularService.scopes?.map((sc, i) => (
                               <div
                                 key={i}
                                 className="border border-neutral-700 rounded-lg bg-white p-3 md:p-4 shadow-xs"
@@ -185,13 +185,13 @@ function AllScheduleService({ data }) {
                             ))}
 
                             {/* SCHEDULE */}
-                            {service?.regularService?.[0].schedule?.length > 0 && (
+                            {service?.regularService?.schedule?.length > 0 && (
                               <div className="border border-neutral-300 rounded-lg bg-white p-4 shadow-xs">
                                 <h2 className="font-bold text-xs uppercase tracking-wider text-neutral-700 mb-3">
                                   Schedule Dates
                                 </h2>
                                 <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-0.5">
-                                  {service?.regularService?.[0]?.schedule?.map((sch, idx) => {
+                                  {service?.regularService?.schedule?.map((sch, idx) => {
                                     console.log(sch); return (
                                       <span
                                         key={idx}

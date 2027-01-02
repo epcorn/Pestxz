@@ -391,7 +391,7 @@ export const newRegularService = async (req, res) => {
 
     await Service.create({
       type: "Regular",
-      regularService: [regularService],
+      regularService,
       client: updatedLocation.client,
       location: id,
       createdAt: new Date(serviceDate),

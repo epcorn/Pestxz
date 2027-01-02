@@ -186,7 +186,7 @@ export const dailyReportClient = async (req = {}, res) => {
 
       const groupedPests = {};
       for (let i = 0; i < regulars.length; i++) {
-        const service = regulars[i]?.regularService?.[0];
+        const service = regulars[i]?.regularService;
         if (service && service?.pestCount > 0) {
           const compositeName = `${service.serviceName}_${regulars[i]?.location?._id}`;
           if (!groupedPests[compositeName]) {
@@ -319,7 +319,7 @@ export const dailyReportClient = async (req = {}, res) => {
       if (regularWorksheet) {
         let currRow = 4;
         for (let i = 0; i < regulars.length; i++) {
-          const regs = regulars[i].regularService?.[0];
+          const regs = regulars[i].regularService;
           if (!regs) continue;
           const loc = regulars[i].location || {};
           const serviceDate = dateFormat(regs.serviceDate);

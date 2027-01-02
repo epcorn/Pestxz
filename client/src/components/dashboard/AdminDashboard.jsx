@@ -620,7 +620,7 @@ function RegularServiceTable({ rows, loading, navigate, isModalOpen }) {
 }
 
 function RegularServiceRow({ item, index, navigate, isModalOpen }) {
-  const regs = item?.regularService?.[0];
+  const regs = item?.regularService;
   const dispatch = useDispatch();
 
   return (

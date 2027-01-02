@@ -50,8 +50,7 @@ const serviceSchema = new mongoose.Schema(
         date: { type: Date },
       },
     ],
-    regularService: [
-      {
+    regularService: {
         serviceId: { type: String },
         serviceName: { type: String },
         frequency: { type: String },
@@ -86,7 +85,6 @@ const serviceSchema = new mongoose.Schema(
           default: Date.now,
         },
       },
-    ],
 
     client: {
       type: mongoose.Schema.Types.ObjectId,
@@ -119,10 +117,8 @@ serviceSchema.pre("save", function (next) {
     this.complaintUpdate = undefined;
 
     // Caps count at 15 on direct saves
-    if (this.regularService && Array.isArray(this.regularService)) {
-      this.regularService.forEach((service) => {
-        if (service.pestCount > 15) service.pestCount = 15;
-      });
+    if (this.regularService?.pestCount > 15) {
+      this.regularService.pestCount = 15;
     }
   } else {
     this.regularService = undefined;
@@ -141,7 +137,7 @@ serviceSchema.pre(["updateOne", "findOneAndUpdate"], function (next) {
     delete update.regularService;
   }
 
-  // Intercept counts over 15 inside the array updates
+  // Intercept counts over 15 inside nested updates
   if (update && update.$set) {
     Object.keys(update.$set).forEach((key) => {
       if (key.includes("regularService") && key.includes("pestCount")) {

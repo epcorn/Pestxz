@@ -370,7 +370,6 @@ export async function adminDashboard(req, res) {
       // 3. Pest Count Aggregation by Pest Name
       Service.aggregate([
         { $match: { type: "Regular", ...dateFilter, ...clientMatch } },
-        { $unwind: "$regularService" },
         { $match: { "regularService.pestCount": { $gt: 0 } } },
         {
           $group: {
@@ -606,11 +605,12 @@ export const clientAdminDashboard = async (req, res) => {
     });
 
     regulars.forEach((regular) => {
-      regular.regularService.forEach((reg) => {
+      const reg = regular.regularService;
+      if (reg) {
         reg.schedule.forEach((sch) => {
           if (sch.status === "Done") dashBoardData.completedServices++;
         });
-      });
+      }
     });
 
     // ── Build month keys from client creation date to today ───────
@@ -650,7 +650,8 @@ export const clientAdminDashboard = async (req, res) => {
 
     // ── Fill regular services month-wise (by schedule date) ───────
     regulars.forEach((regular) => {
-      regular.regularService.forEach((reg) => {
+      const reg = regular.regularService;
+      if (reg) {
         reg.schedule.forEach((sch) => {
           if (!sch.date) return;
           const key = sch.date.substring(0, 7); // "YYYY-MM" from "YYYY-MM-DD"
@@ -659,7 +660,7 @@ export const clientAdminDashboard = async (req, res) => {
           if (sch.completed) monthMap[key].completedServices++;
           if (sch.status === "Missed") monthMap[key].missedServices++;
         });
-      });
+      }
     });
 
     // ── Convert to sorted array ───────────────────────────────────

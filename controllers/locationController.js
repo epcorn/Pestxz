@@ -627,7 +627,8 @@ export const getLocationDetails = async (req, res) => {
     for (const service of services) {
       if (lastServices.length >= 10) break;
       if (service.type === "Regular") {
-        service.regularService.forEach((reg) => {
+        const reg = service.regularService;
+        if (reg) {
           const locationService = location?.service?.find(
             (ls) =>
               ls.serviceId?.toString().trim() ===
@@ -662,7 +663,7 @@ export const getLocationDetails = async (req, res) => {
 
             completedAt: reg.completedAt || service.createdAt,
           });
-        });
+        }
       } else if (
         service.type === "Complaint" &&
         service.complaintDetails?.status !== "Open"
@@ -678,7 +679,7 @@ export const getLocationDetails = async (req, res) => {
       }
     }
 
-    // trim in case regularService had multiple entries per doc
+    // Keep only the latest ten services.
     lastServices = lastServices.slice(0, 10);
 
     return res.json({
